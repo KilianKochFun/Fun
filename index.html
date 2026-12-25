@@ -4,34 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kilians Seiten</title>
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="only light">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="schrift/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face { font-family: Bricolage; src: url(schrift/bricolage.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
-:root { --bg: #fff; --text: #16181d; --klappe: #e6e8ee; }
-@media (prefers-color-scheme: dark) { :root { --bg: #0c0d10; --text: #f4f4f2; --klappe: #3b3f4b; } }
+:root { color-scheme: only light; --text: #16181d; }
 * { box-sizing: border-box; }
-body { position: relative; min-height: 100svh; margin: 0; display: grid; align-content: center; background: var(--bg); color: var(--text);
-  font: 500 1rem/1.3 Bricolage, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { position: relative; min-height: 100svh; margin: 0; display: grid; align-content: center; background: #fff; color: var(--text);
+  font: 500 1.05rem/1.35 Bricolage, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-decoration: none; }
-main { width: min(100%, 780px); margin: 0 auto; padding: 20px clamp(10px, 3vw, 24px) 24px; }
-h1 { margin: 0 0 18px clamp(10px, 3vw, 20px); font-size: clamp(2.5rem, 11vw, 4.4rem); font-weight: 800; line-height: .95; letter-spacing: -.045em; }
+main { width: min(100% - 300px, 1120px); margin: 0 auto; padding: 28px 0 36px; }
+h1 { margin: 0 0 32px; font-size: 4.4rem; font-weight: 800; line-height: .95; letter-spacing: -.045em; }
 
-/* Stapel: Jede Karte liegt mit --unter auf der vorigen. Die Höhe richtet sich nach dem Schirm, damit alles ohne Scrollen passt. */
-ul { --unter: 22px; --hoehe: clamp(86px, calc((100svh - 190px) / 4), 122px); list-style: none; margin: 0; padding: 0; }
-li a { --dunkler: color-mix(in oklab, var(--farbe, #d9dbe3), #000 11%); position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  height: calc(var(--hoehe) + var(--unter)); margin-bottom: calc(-1 * var(--unter)); padding: 0 clamp(18px, 4vw, 30px) var(--unter);
-  border-radius: 24px 24px 0 0; background: var(--farbe, #d9dbe3); color: #16181d; transition: transform .28s cubic-bezier(.2, .9, .3, 1.3); }
-li:last-child a { height: var(--hoehe); margin: 0; padding-bottom: 0; border-radius: 24px; }
-li a::before { content: ""; position: absolute; right: 116px; top: 0; height: var(--hoehe); aspect-ratio: 5 / 2; background: var(--dunkler);
-  -webkit-mask: var(--motiv, linear-gradient(#0000, #0000)) right bottom / contain no-repeat; mask: var(--motiv, linear-gradient(#0000, #0000)) right bottom / contain no-repeat; transition: transform .5s cubic-bezier(.2, .8, .3, 1); }
+/* Karten: zwei Spalten, ab fünf Seiten drei. Die Höhe richtet sich nach dem Schirm, damit alles ohne Scrollen passt. */
+ul { display: grid; grid-template-columns: repeat(var(--spalten, 2), 1fr); gap: 24px; list-style: none; margin: 0; padding: 0; }
+ul:has(li:nth-child(5)) { --spalten: 3; }
+li { container-type: inline-size; }
+li a { position: relative; overflow: hidden; display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; height: clamp(196px, calc((100svh - 222px) / 2), 270px);
+  padding: 26px 26px 0 30px; border-radius: 28px; background: var(--farbe, #d9dbe3); transition: transform .28s cubic-bezier(.2, .9, .3, 1.3); }
+li a::before { content: ""; position: absolute; inset: auto 0 0; aspect-ratio: 480 / 110; background: color-mix(in oklab, var(--farbe, #d9dbe3), #000 11%);
+  -webkit-mask: var(--motiv, linear-gradient(#0000, #0000)) bottom / 100% auto no-repeat; mask: var(--motiv, linear-gradient(#0000, #0000)) bottom / 100% auto no-repeat; transform-origin: bottom; transition: transform .5s cubic-bezier(.2, .8, .3, 1); }
 li div, li img { position: relative; }
-b { display: block; font-size: clamp(1.45rem, 6.8vw, 2.5rem); font-weight: 800; line-height: 1; letter-spacing: -.035em; }
-li span { display: block; margin-top: 5px; }
+b { display: block; font-size: clamp(1.45rem, 8cqi, 2.5rem); font-weight: 800; line-height: 1; letter-spacing: -.035em; }
+li span { display: block; margin-top: 8px; }
 
 /* Icons als aufgeklebte Sticker */
-img { flex: none; width: 76px; aspect-ratio: 1; object-fit: cover; background: #fff; border: 3px solid #fff; border-radius: 26%;
+img { flex: none; width: clamp(60px, 17cqi, 84px); aspect-ratio: 1; object-fit: cover; background: #fff; border: 3px solid #fff; border-radius: 26%;
   box-shadow: 0 1px 2px rgb(0 0 0 / .25), 0 5px 12px rgb(0 0 0 / .16); rotate: var(--dreh, -5deg); transition: rotate .28s, scale .28s cubic-bezier(.2, .9, .3, 1.6), opacity .2s; }
 img.leer { opacity: 0; scale: .7; }
 li:nth-child(even) { --dreh: 6deg; }
@@ -40,18 +39,28 @@ li:nth-child(3n) { --dreh: -8deg; }
 /* Umgeknickte Ecke: Darunter liegt die Seite von jemand anderem. */
 .ecke { position: absolute; right: 0; bottom: 0; width: 140px; aspect-ratio: 1; transition: width .3s cubic-bezier(.2, .9, .3, 1.2); }
 .ecke::before { content: ""; position: absolute; inset: 0; background: #e6ea82; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
-.ecke::after { content: ""; position: absolute; inset: 0; border-radius: 16px 0 0 0; background: linear-gradient(135deg, var(--klappe) 32%, color-mix(in oklab, var(--klappe), #000 9%) 50%); clip-path: polygon(0 0, 100% 0, 0 100%); }
+.ecke::after { content: ""; position: absolute; inset: 0; border-radius: 16px 0 0 0; background: linear-gradient(135deg, #eceef3 32%, #d3d6de 50%); clip-path: polygon(0 0, 100% 0, 0 100%); }
 .ecke span { position: absolute; z-index: 1; left: 34%; top: 34%; translate: -50% -50%; rotate: -45deg; white-space: nowrap; font-weight: 700; font-size: .95rem; }
 .ecke img { position: absolute; right: 11%; bottom: 11%; width: 46px; border-width: 2px; --dreh: 0deg; }
 
 @media (hover: hover) {
-  li a:hover { transform: translateY(-8px); } li a:hover::before { transform: translateY(-6px) scale(1.06); }
+  li a:hover { transform: translateY(-6px); } li a:hover::before { transform: scaleY(1.12); }
   li a:hover img { rotate: 0deg; scale: 1.08; } .ecke:hover { width: 160px; } .ecke:hover img { rotate: 90deg; }
 }
-li:not(:last-child) a { box-shadow: 0 10px 0 var(--farbe, #d9dbe3); }
-a:focus-visible { outline: 4px solid var(--text); outline-offset: -8px; }
-@media (max-width: 1080px) { body { align-content: start; } main { padding-bottom: 96px; } ul { --hoehe: clamp(86px, calc((100svh - 200px) / 4), 122px); } .ecke { width: 116px; } .ecke span { font-size: .82rem; } .ecke img { width: 36px; } }
-@media (max-width: 600px) { li a { --dunkler: color-mix(in oklab, var(--farbe, #d9dbe3), #000 6%); } li a::before { right: 40px; } img { width: 62px; } }
+a:focus-visible { outline: 4px solid var(--text); outline-offset: 3px; }
+.ecke:focus-visible { outline-offset: -6px; }
+@media (max-width: 1080px) {
+  body { align-content: start; } main { width: min(100% - 48px, 900px); padding-bottom: 128px; }
+  .ecke { width: 112px; } .ecke span { font-size: .8rem; } .ecke img { width: 36px; }
+}
+/* Handy: Zeilen untereinander, das Muster liegt blass dahinter */
+@media (max-width: 720px) {
+  main { width: calc(100% - 32px); padding: 18px 0 118px; } h1 { margin: 0 0 16px; font-size: clamp(2.3rem, 11vw, 3.4rem); }
+  ul, ul:has(li:nth-child(5)) { --spalten: 1; gap: 12px; }
+  li a { align-items: center; height: clamp(84px, calc((100svh - 236px) / 4), 128px); padding: 0 16px 0 20px; border-radius: 22px; }
+  li a::before { background: color-mix(in oklab, var(--farbe, #d9dbe3), #000 7%); }
+  b { font-size: clamp(1.35rem, 7.6cqi, 2rem); } li span { margin-top: 5px; font-size: .97rem; } img { width: 62px; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
 </style>
 </head>
@@ -60,9 +69,9 @@ a:focus-visible { outline: 4px solid var(--text); outline-offset: -8px; }
 <h1>Kilians Seiten</h1>
 <!-- Neue Seite: eine Zeile <li> kopieren, Link, Text und Farbe anpassen. Das Icon holt sich das Skript unten von der Seite selbst. --motiv ist freiwillig. -->
 <ul>
-<li style="--farbe:#ff7f61;--motiv:url(motive/laternen.svg)"><a href="https://kiliankochfun.github.io/Russisch/"><div><b>Mandarin lernen</b><span>Vokabeln und Gespräche für Taiwan</span></div></a></li>
-<li style="--farbe:#ffcb45;--motiv:url(motive/benford.svg)"><a href="https://kiliankochfun.github.io/Mathe/"><div><b>Matheaufgaben</b><span>Mit Tipps, Lösungen und Karteikarten</span></div></a></li>
-<li style="--farbe:#93baff;--motiv:url(motive/band.svg)"><a href="https://kiliankochfun.github.io/moebius-schach/"><div><b>Möbius-Schach</b><span>Gegen den Computer oder online</span></div></a></li>
+<li style="--farbe:#ff7f61;--motiv:url(motive/laternen.svg)"><a href="https://kiliankochfun.github.io/Russisch/"><div><b>Mandarin lernen</b><span>Vokabeln und Gespräche</span></div></a></li>
+<li style="--farbe:#ffcb45;--motiv:url(motive/benford.svg)"><a href="https://kiliankochfun.github.io/Mathe/"><div><b>Matheaufgaben</b><span>Tipps, Lösungen, Karteikarten</span></div></a></li>
+<li style="--farbe:#93baff;--motiv:url(motive/band.svg)"><a href="https://kiliankochfun.github.io/moebius-schach/"><div><b>Möbius-Schach</b><span>Gegen Computer oder online</span></div></a></li>
 <li style="--farbe:#7ed6ad;--motiv:url(motive/karte.svg)"><a href="https://www.valentinsticker.de/"><div><b>Valentin Sticker</b><span>Karte aller gefundenen Sticker</span></div></a></li>
 </ul>
 </main>

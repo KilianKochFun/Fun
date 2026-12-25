@@ -1,9 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 120">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 110">
 <!-- Fundorte mit Route -->
-<path d="M26 104C60 60 92 66 112 88S176 116 194 62S250 26 282 52" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 10"/>
-<path fill-rule="evenodd" transform="translate(26 100) scale(1)" d="M0 0C-5 -12 -16 -20 -16 -34A16 16 0 0 1 16 -34C16 -20 5 -12 0 0ZM0 -28A6 6 0 0 0 0 -40A6 6 0 0 0 0 -28Z"/>
-<path fill-rule="evenodd" transform="translate(112 84) scale(1.35)" d="M0 0C-5 -12 -16 -20 -16 -34A16 16 0 0 1 16 -34C16 -20 5 -12 0 0ZM0 -28A6 6 0 0 0 0 -40A6 6 0 0 0 0 -28Z"/>
-<path fill-rule="evenodd" transform="translate(196 58) scale(1.05)" d="M0 0C-5 -12 -16 -20 -16 -34A16 16 0 0 1 16 -34C16 -20 5 -12 0 0ZM0 -28A6 6 0 0 0 0 -40A6 6 0 0 0 0 -28Z"/>
-<path fill-rule="evenodd" transform="translate(282 50) scale(0.9)" d="M0 0C-5 -12 -16 -20 -16 -34A16 16 0 0 1 16 -34C16 -20 5 -12 0 0ZM0 -28A6 6 0 0 0 0 -40A6 6 0 0 0 0 -28Z"/>
-<path fill-rule="evenodd" transform="translate(236 112) scale(0.8)" d="M0 0C-5 -12 -16 -20 -16 -34A16 16 0 0 1 16 -34C16 -20 5 -12 0 0ZM0 -28A6 6 0 0 0 0 -40A6 6 0 0 0 0 -28Z"/>
+<path d="M40 92C84 52 118 66 150 84S224 108 258 66S330 40 356 74S420 92 446 56" fill="none" stroke="#000" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 11"/>
+<path fill-rule="evenodd" transform="translate(40 88) scale(1)" d="M0 0C-5 -12 -16 -20 -16 -34A16 16 0 0 1 16 -34C16 -20 5 -12 0 0ZM0 -28A6 6 0 0 0 0 -40A6 6 0 0 0 0 -28Z"/>
+<path fill-rule="evenodd" transform="translate(150 80) scale(1.4)" d="M0 0C-5 -12 -16 -20 -16 -34A16 16 0 0 1 16 -34C16 -20 5 -12 0 0ZM0 -28A6 6 0 0 0 0 -40A6 6 0 0 0 0 -28Z"/>
+<path fill-rule="evenodd" transform="translate(258 62) scale(1.05)" d="M0 0C-5 -12 -16 -20 -16 -34A16 16 0 0 1 16 -34C16 -20 5 -12 0 0ZM0 -28A6 6 0 0 0 0 -40A6 6 0 0 0 0 -28Z"/>
+<path fill-rule="evenodd" transform="translate(356 70) scale(1.25)" d="M0 0C-5 -12 -16 -20 -16 -34A16 16 0 0 1 16 -34C16 -20 5 -12 0 0ZM0 -28A6 6 0 0 0 0 -40A6 6 0 0 0 0 -28Z"/>
+<path fill-rule="evenodd" transform="translate(446 52) scale(0.9)" d="M0 0C-5 -12 -16 -20 -16 -34A16 16 0 0 1 16 -34C16 -20 5 -12 0 0ZM0 -28A6 6 0 0 0 0 -40A6 6 0 0 0 0 -28Z"/>
+<path fill-rule="evenodd" transform="translate(204 60) scale(0.7)" d="M0 0C-5 -12 -16 -20 -16 -34A16 16 0 0 1 16 -34C16 -20 5 -12 0 0ZM0 -28A6 6 0 0 0 0 -40A6 6 0 0 0 0 -28Z"/>
+<path fill-rule="evenodd" transform="translate(304 104) scale(0.8)" d="M0 0C-5 -12 -16 -20 -16 -34A16 16 0 0 1 16 -34C16 -20 5 -12 0 0ZM0 -28A6 6 0 0 0 0 -40A6 6 0 0 0 0 -28Z"/>
 </svg>
