@@ -1,5 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<!-- K aus drei Papierstreifen in den Farben der Karten -->
+<!-- Geometrisches K in den Farben der Karten -->
 <rect width="64" height="64" rx="15" fill="#16181d"/>
-<g fill="none" stroke-width="13" stroke-linecap="round"><path d="M31 30.500L47.500 14" stroke="#ffcb45"/><path d="M29.500 32L47.500 50" stroke="#93baff"/><path d="M19 14V50" stroke="#ff7f61"/></g>
+<rect x="13" y="12" width="15" height="40" rx="3" fill="#ff7f61"/>
+<path d="M31 31V12H50a2 2 0 0 1 2 2A19 17 0 0 1 33 31Z" fill="#ffcb45"/>
+<path d="M31 33V52H50a2 2 0 0 0 2-2A19 17 0 0 0 33 33Z" fill="#93baff"/>
 </svg>
