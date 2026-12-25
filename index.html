@@ -15,8 +15,10 @@ main { max-width: 640px; margin: 0 auto; padding: 20px 16px calc(32px + env(safe
 h1 { font-size: 1.6rem; margin: 8px 0 18px; }
 ul { list-style: none; margin: 0; padding: 0; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 14px; overflow: hidden; }
 li + li { border-top: 1px solid var(--rand); }
-a { display: block; padding: 14px 16px; color: inherit; text-decoration: none; }
+a { display: flex; align-items: center; gap: 14px; padding: 14px 16px; color: inherit; text-decoration: none; }
+a img { flex: none; width: 48px; height: 48px; border-radius: 11px; object-fit: cover; background: var(--flaeche2); }
 a b { display: block; color: var(--akzent); }
+h2 { font-size: 1.05rem; margin: 26px 0 10px; color: var(--leise); }
 a span { color: var(--leise); font-size: .95rem; }
 @media (hover: hover) { a:hover { background: var(--flaeche2); } }
 a:focus-visible { outline: 3px solid var(--akzent); outline-offset: -3px; }
@@ -25,13 +27,31 @@ a:focus-visible { outline: 3px solid var(--akzent); outline-offset: -3px; }
 <body>
 <main>
 <h1>Kilians Seiten</h1>
-<!-- Neue Seite: eine Zeile <li> kopieren und anpassen. -->
+<!-- Neue Seite: eine Zeile <li> kopieren und anpassen. Das Icon holt sich das Skript unten von der Seite selbst. -->
 <ul>
-<li><a href="https://kiliankochfun.github.io/Russisch/"><b>Mandarin lernen</b><span>Vokabeln und Gespräche für Taiwan, mit Login</span></a></li>
-<li><a href="https://kiliankochfun.github.io/Mathe/"><b>Matheaufgaben</b><span>Aufgaben mit Tipps, Lösungen und Karteikarten</span></a></li>
-<li><a href="https://kiliankochfun.github.io/moebius-schach/"><b>Möbius-Schach</b><span>Schach auf dem Möbiusband, gegen den Computer oder online</span></a></li>
-<li><a href="https://www.valentinsticker.de/"><b>Valentin Sticker</b><span>Karte und Galerie aller gefundenen Valentin-Sticker</span></a></li>
+<li><a href="https://kiliankochfun.github.io/Russisch/"><div><b>Mandarin lernen</b><span>Vokabeln und Gespräche für Taiwan, mit Login</span></div></a></li>
+<li><a href="https://kiliankochfun.github.io/Mathe/"><div><b>Matheaufgaben</b><span>Aufgaben mit Tipps, Lösungen und Karteikarten</span></div></a></li>
+<li><a href="https://kiliankochfun.github.io/moebius-schach/"><div><b>Möbius-Schach</b><span>Schach auf dem Möbiusband, gegen den Computer oder online</span></div></a></li>
+<li><a href="https://www.valentinsticker.de/"><div><b>Valentin Sticker</b><span>Karte und Galerie aller gefundenen Valentin-Sticker</span></div></a></li>
+</ul>
+<h2>Von Glal</h2>
+<ul>
+<li><a href="https://gbfun.pages.dev/"><div><b>GBFun</b><span>Community Guesser, Möbius-Schach, Math Tactics und Kurdisch lernen</span></div></a></li>
 </ul>
 </main>
+<script>
+// Icon jeder Seite: das <link rel="icon">, das sie selbst angibt. Klappt es nicht, bleibt die Fläche leer.
+const LEER = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>';
+for (const a of document.querySelectorAll('li a')) {
+  const bild = new Image();
+  bild.alt = ''; bild.src = LEER;
+  bild.onerror = () => { bild.onerror = null; bild.src = LEER; };
+  a.prepend(bild);
+  fetch(a.href).then(async r => {
+    const link = new DOMParser().parseFromString(await r.text(), 'text/html').querySelector('link[rel~="icon"]');
+    if (r.ok && link) bild.src = new URL(link.getAttribute('href'), r.url);
+  }).catch(() => {});
+}
+</script>
 </body>
 </html>
