@@ -4,33 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kilians Seiten</title>
-<meta name="color-scheme" content="only light">
+<meta name="color-scheme" content="light dark">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="schrift/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face { font-family: Bricolage; src: url(schrift/bricolage.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
-:root { color-scheme: only light; --text: #16181d; }
+:root { color-scheme: light dark; --bg: #fff; --text: #16181d; --rand: #fff; --klappe: #eceef3; --klappe2: #d3d6de; --drunter: #e6ea82; }
 * { box-sizing: border-box; }
-body { position: relative; min-height: 100svh; margin: 0; display: grid; align-content: center; background: #fff; color: var(--text);
+body { position: relative; min-height: 100svh; margin: 0; display: grid; align-content: center; background: var(--bg); color: var(--text);
   font: 500 1.05rem/1.35 Bricolage, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-decoration: none; }
 main { width: min(100% - 300px, 1120px); margin: 0 auto; padding: 28px 0 36px; }
 h1 { margin: 0 0 32px; font-size: 4.4rem; font-weight: 800; line-height: .95; letter-spacing: -.045em; }
 
-/* Karten: zwei Spalten, ab fünf Seiten drei. Die Höhe richtet sich nach dem Schirm, damit alles ohne Scrollen passt. */
+/* Karten: zwei Spalten, ab fünf Seiten drei. Die Höhe richtet sich nach dem Schirm, damit alles ohne Scrollen passt.
+   Je Karte gibt es nur --farbe. Muster und dunkle Fassung werden daraus berechnet. */
 ul { display: grid; grid-template-columns: repeat(var(--spalten, 2), 1fr); gap: 24px; list-style: none; margin: 0; padding: 0; }
 ul:has(li:nth-child(5)) { --spalten: 3; }
-li { container-type: inline-size; }
-li a { position: relative; overflow: hidden; display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; height: clamp(196px, calc((100svh - 222px) / 2), 270px);
-  padding: 26px 26px 0 30px; border-radius: 28px; background: var(--farbe, #d9dbe3); transition: transform .28s cubic-bezier(.2, .9, .3, 1.3); }
-li a::before { content: ""; position: absolute; inset: auto 0 0; aspect-ratio: 480 / 110; background: color-mix(in oklab, var(--farbe, #d9dbe3), #000 11%);
+li { --karte: var(--farbe, #d9dbe3); --muster: color-mix(in oklab, var(--karte), #000 var(--ton, 11%));
+  container-type: inline-size; isolation: isolate; position: relative; overflow: hidden; display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+  height: clamp(196px, calc((100svh - 222px) / 2), 270px); padding: 26px 26px 0 30px; border-radius: 28px; background: var(--karte); transition: transform .28s cubic-bezier(.2, .9, .3, 1.3); }
+li::before { content: ""; position: absolute; z-index: -1; inset: auto 0 0; aspect-ratio: 480 / 110; background: var(--muster);
   -webkit-mask: var(--motiv, linear-gradient(#0000, #0000)) bottom / 100% auto no-repeat; mask: var(--motiv, linear-gradient(#0000, #0000)) bottom / 100% auto no-repeat; transform-origin: bottom; transition: transform .5s cubic-bezier(.2, .8, .3, 1); }
-li div, li img { position: relative; }
 b { display: block; font-size: clamp(1.45rem, 8cqi, 2.5rem); font-weight: 800; line-height: 1; letter-spacing: -.035em; }
+small { font-size: .72em; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
 li span { display: block; margin-top: 8px; }
+.seite::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }   /* ganze Karte ist der Link */
+li span a { white-space: nowrap; position: relative; z-index: 1; padding: 8px 4px; margin: -8px -4px; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #111217; --text: #f3f2ee; --rand: #f3f2ee; --klappe: #3a3d48; --klappe2: #2a2c35; --drunter: #c3c765; }
+  li { --karte: oklch(from var(--farbe, #6b7080) var(--tiefe, .4) calc(c * .72) h); --muster: oklch(from var(--farbe, #6b7080) calc(var(--tiefe, .4) + .09) calc(c * .8) h); }
+}
 
 /* Icons als aufgeklebte Sticker */
-img { flex: none; width: clamp(60px, 17cqi, 84px); aspect-ratio: 1; object-fit: cover; background: #fff; border: 3px solid #fff; border-radius: 26%;
+img { flex: none; pointer-events: none; width: clamp(60px, 17cqi, 84px); aspect-ratio: 1; object-fit: cover; background: #fff; border: 3px solid var(--rand); border-radius: 26%;
   box-shadow: 0 1px 2px rgb(0 0 0 / .25), 0 5px 12px rgb(0 0 0 / .16); rotate: var(--dreh, -5deg); transition: rotate .28s, scale .28s cubic-bezier(.2, .9, .3, 1.6), opacity .2s; }
 img.leer { opacity: 0; scale: .7; }
 li:nth-child(even) { --dreh: 6deg; }
@@ -38,17 +46,17 @@ li:nth-child(3n) { --dreh: -8deg; }
 
 /* Umgeknickte Ecke: Darunter liegt die Seite von jemand anderem. */
 .ecke { position: absolute; right: 0; bottom: 0; width: 140px; aspect-ratio: 1; transition: width .3s cubic-bezier(.2, .9, .3, 1.2); }
-.ecke::before { content: ""; position: absolute; inset: 0; background: #e6ea82; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
-.ecke::after { content: ""; position: absolute; inset: 0; border-radius: 16px 0 0 0; background: linear-gradient(135deg, #eceef3 32%, #d3d6de 50%); clip-path: polygon(0 0, 100% 0, 0 100%); }
+.ecke::before { content: ""; position: absolute; inset: 0; background: var(--drunter); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.ecke::after { content: ""; position: absolute; inset: 0; border-radius: 16px 0 0 0; background: linear-gradient(135deg, var(--klappe) 32%, var(--klappe2) 50%); clip-path: polygon(0 0, 100% 0, 0 100%); }
 .ecke span { position: absolute; z-index: 1; left: 34%; top: 34%; translate: -50% -50%; rotate: -45deg; white-space: nowrap; font-weight: 700; font-size: .95rem; }
 .ecke img { position: absolute; right: 11%; bottom: 11%; width: 46px; border-width: 2px; --dreh: 0deg; }
 
 @media (hover: hover) {
-  li a:hover { transform: translateY(-6px); } li a:hover::before { transform: scaleY(1.12); }
-  li a:hover img { rotate: 0deg; scale: 1.08; } .ecke:hover { width: 160px; } .ecke:hover img { rotate: 90deg; }
+  li:hover { transform: translateY(-6px); } li:hover::before { transform: scaleY(1.12); }
+  li:hover img { rotate: 0deg; scale: 1.08; } .ecke:hover { width: 160px; } .ecke:hover img { rotate: 90deg; }
 }
-a:focus-visible { outline: 4px solid var(--text); outline-offset: 3px; }
-.ecke:focus-visible { outline-offset: -6px; }
+a:focus-visible, .seite:focus-visible::after { outline: 4px solid var(--text); outline-offset: -5px; border-radius: 6px; }
+.seite:focus-visible { outline: none; } .seite:focus-visible::after { border-radius: 28px; }
 @media (max-width: 1080px) {
   body { align-content: start; } main { width: min(100% - 48px, 900px); padding-bottom: 128px; }
   .ecke { width: 112px; } .ecke span { font-size: .8rem; } .ecke img { width: 36px; }
@@ -57,35 +65,40 @@ a:focus-visible { outline: 4px solid var(--text); outline-offset: 3px; }
 @media (max-width: 720px) {
   main { width: calc(100% - 32px); padding: 18px 0 118px; } h1 { margin: 0 0 16px; font-size: clamp(2.3rem, 11vw, 3.4rem); }
   ul, ul:has(li:nth-child(5)) { --spalten: 1; gap: 12px; }
-  li a { align-items: center; height: clamp(84px, calc((100svh - 236px) / 4), 128px); padding: 0 16px 0 20px; border-radius: 22px; }
-  li a::before { background: color-mix(in oklab, var(--farbe, #d9dbe3), #000 7%); }
+  li { align-items: center; height: clamp(84px, calc((100svh - 236px) / 4), 128px); padding: 0 16px 0 20px; border-radius: 22px; }
+  li { --ton: 7%; } li::before { opacity: var(--blass, 1); }
   b { font-size: clamp(1.35rem, 7.6cqi, 2rem); } li span { margin-top: 5px; font-size: .97rem; } img { width: 62px; }
 }
+@media (max-width: 720px) and (prefers-color-scheme: dark) { li { --blass: .6; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
 </style>
 </head>
 <body>
 <main>
 <h1>Kilians Seiten</h1>
-<!-- Neue Seite: eine Zeile <li> kopieren, Link, Text und Farbe anpassen. Das Icon holt sich das Skript unten von der Seite selbst. --motiv ist freiwillig. -->
+<!-- Neue Seite: ein <li> kopieren, Link, Text und Farbe anpassen. Icon und dunkle Fassung kommen von selbst.
+     Freiwillig: --motiv (Muster unten) und --tiefe (Helligkeit im Dark Mode, sonst .4).
+     Ändert sich ein Muster, die Zahl hinter ?v= erhöhen, sonst zeigen Browser noch eine Weile das alte. -->
 <ul>
-<li style="--farbe:#ff7f61;--motiv:url(motive/laternen.svg)"><a href="https://kiliankochfun.github.io/Russisch/"><div><b>Mandarin lernen</b><span>Vokabeln und Gespräche</span></div></a></li>
-<li style="--farbe:#ffcb45;--motiv:url(motive/benford.svg)"><a href="https://kiliankochfun.github.io/Mathe/"><div><b>Matheaufgaben</b><span>Tipps, Lösungen, Karteikarten</span></div></a></li>
-<li style="--farbe:#93baff;--motiv:url(motive/band.svg)"><a href="https://kiliankochfun.github.io/moebius-schach/"><div><b>Möbius-Schach</b><span>Gegen Computer oder online</span></div></a></li>
-<li style="--farbe:#7ed6ad;--motiv:url(motive/karte.svg)"><a href="https://www.valentinsticker.de/"><div><b>Valentin Sticker</b><span>Karte aller gefundenen Sticker</span></div></a></li>
+<li style="--farbe:#ff7f61;--motiv:url(motive/laternen.svg?v=3)"><div><a class="seite" href="https://kiliankochfun.github.io/Russisch/"><b>Mandarin <small>(Taiwan)</small></b></a><span>Lernen mit traditionellen Zeichen</span></div></li>
+<li style="--farbe:#ffcb45;--tiefe:.49;--motiv:url(motive/benford.svg?v=3)"><div><a class="seite" href="https://kiliankochfun.github.io/Mathe/"><b>Matheaufgaben</b></a><span>Tipps, Lösungen, Karteikarten</span></div></li>
+<li style="--farbe:#93baff;--motiv:url(motive/band.svg?v=3)"><div><a class="seite" href="https://kiliankochfun.github.io/moebius-schach/"><b>Möbius-Schach</b></a><span>(nicht aktuell, neu <a href="https://moebius-chess.pages.dev/">bei Glal</a>)</span></div></li>
+<li style="--farbe:#7ed6ad;--motiv:url(motive/karte.svg?v=3)"><div><a class="seite" href="https://www.valentinsticker.de/"><b>Valentin Sticker</b></a><span>Karte aller gefundenen Sticker</span></div></li>
 </ul>
 </main>
 <a class="ecke" href="https://gbfun.pages.dev/" title="GBFun: die Seiten von Glal"><span>Glals Seiten</span></a>
 <script>
 // Icon jeder Seite: das <link rel="icon">, das sie selbst angibt. Klappt es nicht, bleibt der Platz leer.
-for (const a of document.querySelectorAll('li a, .ecke')) {
+// no-cache: jedes Mal nachfragen, ob es ein neues gibt.
+for (const a of document.querySelectorAll('.seite, .ecke')) {
   const bild = new Image();
   bild.alt = ''; bild.className = 'leer';
   bild.onload = () => bild.classList.remove('leer');
-  a.append(bild);
-  fetch(a.href).then(async r => {
+  (a.closest('li') || a).append(bild);
+  const hole = u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r : Promise.reject());
+  hole(a.href).then(async r => {
     const link = new DOMParser().parseFromString(await r.text(), 'text/html').querySelector('link[rel~="icon"]');
-    if (r.ok && link) bild.src = new URL(link.getAttribute('href'), r.url);
+    bild.src = URL.createObjectURL(await (await hole(new URL(link.getAttribute('href'), r.url))).blob());
   }).catch(() => {});
 }
 </script>
