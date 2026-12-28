@@ -1,12 +1,13 @@
 import { WINDE, hanzi, liste, zaehle } from './steine.js';
-import { abwuerfe, chance, hilfreich, schritte } from './hand.js';
+import { abwuerfe, bloecke, chance, hilfreich, schritte } from './hand.js';
 import { Partie, lage as alsLage, steineVon } from './spiel.js';
 import { brett } from './brett.js';
 import { erklaerung, kandidaten, pruefe, rechne } from './erklaere.js';
 import { risiko } from './risiko.js';
 import { CHARAKTERE, entscheide } from './gegner.js';
-import { daten, kopf, mehrzahl, prozent, regeln, sichere, stein, steine, tischwahl, wahl, weit, zaehleMit } from './app.js';
+import { daten, fach, kopf, mehrzahl, prozent, regeln, sichere, stein, steine, tischwahl, wahl, weit, zaehleMit } from './app.js';
 import { helfer } from './trainer.js';
+import { abwurfgrund, rufgrund, rufrat, VON } from './aufgaben.js';
 
 const PAUSE = { ruhig: 1300, mittel: 650, schnell: 220 };
 const RUF = { folge: '吃', drilling: '碰', kong: '槓', ankong: '暗槓', hu: '胡' };
@@ -30,10 +31,14 @@ function waehle(app) {
   male();
 }
 
+// Letzte Lektion im Einstieg: eine Runde gegen drei Anfänger, jeder Zug mit Rat. Der gespeicherte Spielstand bleibt unberührt.
+export function zeigeGefuehrt(app, fertig) { spiele(app, fertig); }
+
 // ---------- Partie ----------
-async function spiele(app) {
-  const { punkte, ...stand } = daten.stand;
-  const leute = [null, ...daten.gegner].map((typ, k) => ({ typ, name: typ ? CHARAKTERE[typ].name : 'Du', punkte: punkte[k] }));
+async function spiele(app, lehre = null) {
+  const { punkte, ...stand } = lehre ? { punkte: [0, 0, 0, 0], geber: 0, serie: 0, runde: 0, nummer: 0 } : daten.stand;
+  const hilfen = lehre ? { zaehler: false, gefahr: false, tempo: 'ruhig', tisch: 'ordentlich' } : daten;
+  const leute = [null, ...(lehre ? ['xin', 'xin', 'xin'] : daten.gegner)].map((typ, k) => ({ typ, name: !typ ? 'Du' : lehre ? VON[k] : CHARAKTERE[typ].name, punkte: punkte[k] }));
   let anfrage = null, antworte = null, gewaehlt = null, meldung = '', fehler = [], ergebnis = null, blase = null, hilfe = null;
   const offen = new Set();
 
@@ -44,13 +49,13 @@ async function spiele(app) {
       if (!app.isConnected) throw new Weg();
       const wer = e.platz !== undefined ? spieler[e.platz].name : '';
       blase = null;
-      if (e.art === 'abwurf') meldung = '';
+      if (e.art === 'abwurf') meldung = lehre && e.platz ? `${wer} wirft ${hanzi(e.stein)} ab.` : '';
       if (e.art === 'ruf') { blase = { platz: e.platz, text: RUF[e.ruf] }; if (e.platz) meldung = `${wer}: ${RUF[e.ruf]} ${hanzi(e.stein)}`; }
       if (e.art === 'ueberstimmt' && e.platz === 0) meldung = `${spieler[e.durch].name} war mit ${RUF[e.mit]} vor dir dran.`;
       if (e.art === 'blume' && partie.spieler.some(s => s.geworfen.length)) meldung = `${e.platz ? wer : 'Du'}: Blume ${hanzi(e.stein)}`;
       if (e.art === 'ende' || (e.art === 'zieht' && e.platz) || (e.art === 'blume' && !meldung)) return;
       male();
-      const t = PAUSE[daten.tempo];
+      const t = PAUSE[hilfen.tempo];
       const warte = e.art === 'ruf' ? (e.platz ? t * 1.6 : t * .5) : e.art === 'abwurf' ? (e.platz ? t : t * .4) : e.art === 'ueberstimmt' && !e.platz ? t * 2 : 0;
       if (warte) await new Promise(ok => setTimeout(ok, warte));
     },
@@ -74,13 +79,14 @@ async function spiele(app) {
     if (neu !== null) c[neu]--;
     const eins = (i, klasse = '') => {
       const x = l?.find(a => a.stein === i);
-      const marke = (daten.zaehler && x ? `<sub>${x.schritte === l[0].schritte ? x.summe : '·'}</sub>` : '') + (daten.gefahr && gef ? `<i class="punkt ${punktfarbe(gef.get(i))}"></i>` : '');
-      return `<span class="platz ${klasse}">${stein(i, { knopf: true, klasse: gewaehlt === i ? 'gewaehlt' : '', attr: amZug ? '' : 'disabled' })}${marke}</span>`;
+      const marke = (hilfen.zaehler && x ? `<sub>${x.schritte === l[0].schritte ? x.summe : '·'}</sub>` : '') + (hilfen.gefahr && gef ? `<i class="punkt ${punktfarbe(gef.get(i))}"></i>` : '');
+      return `<span class="platz ${klasse}">${stein(i, { knopf: true, klasse: gewaehlt === i ? 'gewaehlt' : lehre && amZug && !anfrage.kannHu && l[0].stein === i ? 'rat' : '', attr: amZug ? '' : 'disabled' })}${marke}</span>`;
     };
     return `<div class="hand ${amZug ? 'aktiv' : ''}">${liste(c).map(i => eins(i)).join('')}${neu !== null ? eins(neu, 'neu') : ''}</div>`;
   }
 
   function info(l, gef) {
+    if (lehre) return rat(l);
     const s = spieler[0], offen = s.offen.length;
     if (anfrage?.art === 'zug') {
       if (gewaehlt === null) return daten.zaehler ? `<p>${weit(l[0].schritte, true)}. Die Zahl unter jedem Stein sagt, wie viele Steine dir nach dem Abwurf weiterhelfen.</p>` : '<p>Du bist dran. Stein antippen.</p>';
@@ -93,32 +99,52 @@ async function spiele(app) {
     return `<p>${weit(n, true)}. ${mehrzahl(h.summe, 'Stein hilft', 'Steine helfen')}, ${prozent(chance(h.summe, unsichtbar()))} je Zug.</p>${helfer(h.steine)}`;
   }
 
+  // Ein bis zwei Sätze zu dem, was gerade ansteht
+  function rat(l) {
+    const s = spieler[0], offen = s.offen.length;
+    if (anfrage?.art === 'zug') {
+      if (anfrage.kannHu) return `<p><b>Fertig!</b> Mit ${hanzi(s.gezogen)} hast du fünf Sätze und ein Paar. Drück auf 胡.</p>`;
+      const x = l[0], erster = !s.geworfen.length, danach = x.schritte ? `Danach ${x.schritte === 1 ? 'fehlt dir noch ein Schritt' : `fehlen dir noch ${x.schritte} Schritte`}, bis du ${fach('warten', 'wartest')}.` : `Danach ${fach('warten', 'wartest')} du auf ${x.steine.map(t => hanzi(t.stein)).join(', ')}.`;
+      return `${erster && s.blumen.length ? `<p>Deine ${s.blumen.length === 1 ? `${fach('blume', 'Blume')} liegt` : `${fach('blume', 'Blumen')} liegen`} schon beiseite, dafür hast du Ersatz bekommen.</p>` : ''}
+        <p>${s.gezogen !== null ? `Du hast ${hanzi(s.gezogen)} gezogen. ` : 'Du hast gerufen, jetzt musst du etwas abwerfen. '}Ich würde <b>${hanzi(x.stein)}</b> abwerfen.</p><p>${abwurfgrund(s.hand, offen, x.stein)} ${danach}</p>${x.schritte < 3 ? helfer(x.steine) : ''}
+        ${anfrage.kongs.length ? `<p class="leise">Mit ${fach('gang', '槓')} legst du vier gleiche als einen Satz hin und ziehst nach. Das kannst du hier auch lassen.</p>` : ''}`;
+    }
+    if (anfrage) {
+      const c = Int8Array.from(s.hand), t = rufrat(c, offen, anfrage.stein, anfrage.von), was = { hu: '胡', drilling: '碰', folge: '吃' }[t.tu];
+      return `<p>${was ? `Ich würde <b>${was}</b> rufen.` : 'Ich würde <b>nicht rufen</b>.'} ${rufgrund(c, anfrage.stein, anfrage.von, t)}</p>`;
+    }
+    if (!s.geworfen.length) return '<p>Die anderen sind dran.</p>';
+    const h = hilfreich(s.hand, offen, partie.ungesehen(0));
+    return h.schritte === 0 ? `<p><b>Du ${fach('warten', 'wartest')}</b> auf ${h.steine.map(t => hanzi(t.stein)).join(', ') || 'einen Stein, den es nicht mehr gibt'}. Kommt so einer, hast du gewonnen.</p>${helfer(h.steine)}` : `<p>Noch ${mehrzahl(h.schritte, 'Schritt', 'Schritte')}, bis du ${fach('warten', 'wartest')}.${h.schritte < 3 ? ` Diese Steine bringen dich näher:</p>${helfer(h.steine)}` : '</p>'}`;
+  }
+
   function knoepfe() {
     const a = anfrage; if (!a) return '';
     const s = spieler[0], k = (tu, text, extra = '', klasse = '') => `<button type="button" class="${klasse}" data-tu="${tu}" ${extra}>${text}</button>`;
     // Was bringt der Ruf? Beste Lage nach Ruf und Abwurf.
-    const bringt = weg => {
-      if (!daten.zaehler) return '';
+    const bringt = (weg, wort) => {
+      if (lehre) return `<small>${wort}</small>`;
+      if (!hilfen.zaehler) return '';
       const h = Int8Array.from(s.hand); weg.forEach(i => h[i]--);
       const x = abwuerfe(h, s.offen.length + 1, partie.ungesehen(0))[0];
       return `<small>${weit(x.schritte)}, ${x.summe} helfen</small>`;
     };
-    if (a.art === 'zug') return [a.kannHu ? k('hu', '胡 <small>gewonnen</small>', '', 'haupt') : '', ...a.kongs.map((x, i) => k('eigenkong', `槓 ${hanzi(x.stein)}`, `data-i="${i}"`)), gewaehlt !== null ? k('abwurf', `${hanzi(gewaehlt)} abwerfen`, '', a.kannHu ? '' : 'haupt') : '', hilfe ? '' : k('erklaere', 'Erklären')].join('');
+    if (a.art === 'zug') return [a.kannHu ? k('hu', '胡 <small>gewonnen</small>', '', 'haupt') : '', ...a.kongs.map((x, i) => k('eigenkong', `槓 ${hanzi(x.stein)}`, `data-i="${i}"`)), gewaehlt !== null ? k('abwurf', `${hanzi(gewaehlt)} abwerfen`, '', a.kannHu ? '' : 'haupt') : '', hilfe || lehre ? '' : k('erklaere', 'Erklären')].join('');
     return [a.hu ? k('hu', '胡 <small>gewonnen</small>', '', 'haupt') : '',
-      a.kong ? k('ruf', '槓', 'data-ruf="kong"') : '', a.drilling ? k('ruf', `碰 ${bringt([a.stein, a.stein])}`, 'data-ruf="drilling"') : '',
-      ...a.folgen.map((f, i) => k('folge', `<span class="mini">吃 ${steine([...f, a.stein].sort((x, y) => x - y))}</span>${bringt(f)}`, `data-i="${i}"`)), k('weiter', a.hu ? 'Auslassen' : 'Nicht rufen')].join('');
+      a.kong ? k('ruf', '槓', 'data-ruf="kong"') : '', a.drilling ? k('ruf', `碰 ${bringt([a.stein, a.stein], 'Drilling')}`, 'data-ruf="drilling"') : '',
+      ...a.folgen.map((f, i) => k('folge', `<span class="mini">吃 ${steine([...f, a.stein].sort((x, y) => x - y))}</span>${bringt(f, 'Folge')}`, `data-i="${i}"`)), k('weiter', a.hu ? 'Auslassen' : 'Nicht rufen')].join('');
   }
 
   function male() {
     if (!app.isConnected) return;
     const amZug = anfrage?.art === 'zug', l = amZug ? analyse() : null;
-    const gef = amZug && daten.gefahr ? new Map(l.map(x => [x.stein, risiko(x.stein, partie, 0).gesamt])) : null;
+    const gef = amZug && hilfen.gefahr ? new Map(l.map(x => [x.stein, risiko(x.stein, partie, 0).gesamt])) : null;
     const rufstein = anfrage?.art === 'ruf' ? `<div class="angebot"><span>${spieler[anfrage.von].name} ${anfrage.raub ? 'macht einen Vierling' : 'wirft ab'}</span>${stein(anfrage.stein)}</div>` : '';
-    app.innerHTML = `${kopf(`<span lang="zh-Hant">${WINDE[partie.runde]}風</span> <small>Runde ${partie.nummer}</small>`, daten.tisch === 'wild' ? `<span class="rest">noch ${Math.max(0, partie.rest() - 16)}</span>` : '')}
-      ${brett(partie, { dran: anfrage ? 0 : partie.dran, blase })}
+    app.innerHTML = `${lehre ? kopf('Deine erste Runde', '', '#/einstieg') : kopf(`<span lang="zh-Hant">${WINDE[partie.runde]}風</span> <small>Runde ${partie.nummer}</small>`, daten.tisch === 'wild' ? `<span class="rest">noch ${Math.max(0, partie.rest() - 16)}</span>` : '')}
+      ${brett(partie, { dran: anfrage ? 0 : partie.dran, blase, warnung: hilfen.gefahr, tisch: hilfen.tisch })}
       <p class="meldung" role="status">${meldung}</p>
       ${handreihe(l, gef)}${rufstein}<div class="aktionen">${knoepfe()}</div><div class="info">${hilfe ? erklaerung(hilfe.u, gewaehlt, hilfe.werte, hilfe.stand, offen) : info(l, gef)}</div>
-      <div class="hilfen"><button type="button" data-hilfe="zaehler" aria-pressed="${daten.zaehler}">Chancen</button><button type="button" data-hilfe="gefahr" aria-pressed="${daten.gefahr}">Gefahr</button><button type="button" data-hilfe="ziffern" aria-pressed="${daten.ziffern}">Ziffern</button>${tischwahl()}${wahl('tempo', [['ruhig', 'Ruhig'], ['mittel', 'Mittel'], ['schnell', 'Schnell']], daten.tempo)}</div>`;
+      ${lehre ? '' : `<div class="hilfen"><button type="button" data-hilfe="zaehler" aria-pressed="${daten.zaehler}">Chancen</button><button type="button" data-hilfe="gefahr" aria-pressed="${daten.gefahr}">Gefahr</button><button type="button" data-hilfe="ziffern" aria-pressed="${daten.ziffern}">Ziffern</button>${tischwahl()}${wahl('tempo', [['ruhig', 'Ruhig'], ['mittel', 'Mittel'], ['schnell', 'Schnell']], daten.tempo)}</div>`}`;
   }
 
   // Jeden eigenen Abwurf mit dem schnellsten vergleichen, für die Nachlese.
@@ -128,14 +154,30 @@ async function spiele(app) {
     if (schritt || verlust >= 4) fehler.push({ hand: liste(spieler[0].hand), x, best, schritt, verlust, lage: alsLage(partie), sicherer: risiko(best.stein, partie, 0).gesamt - risiko(i, partie, 0).gesamt > .008 });
   }
 
+  function lehrende() {
+    const ort = p => VON[p].toLowerCase();
+    const e = ergebnis, g = e.art === 'sieg' ? spieler[e.sieger] : null, c = g && Int8Array.from(g.hand);
+    const text = !g ? `Die ${fach('mauer', 'Mauer')} ist leer, niemand hat gewonnen. Das kommt etwa in jeder dritten Runde vor.`
+      : e.blumensieg ? 'Das war ein Sieg durch Blumen, das kommt fast nie vor.'
+      : e.sieger === 0 ? (e.zahler === null ? 'Du hast den letzten Stein selbst gezogen. Dann zahlen alle drei anderen.' : `Der Spieler ${ort(e.zahler)} hat deinen letzten Stein abgeworfen und zahlt.`)
+      : e.zahler === 0 ? `Dein Abwurf ${hanzi(e.stein)} war genau der Stein, auf den der Spieler ${ort(e.sieger)} gewartet hat. Das heißt ${fach('fangqiang', '放槍')}, und du zahlst allein. Wie man das vermeidet, übst du später unter Abwerfen.`
+      : e.zahler === null ? 'Der letzte Stein war selbst gezogen, alle anderen zahlen.' : `Der letzte Stein kam vom Spieler ${ort(e.zahler)}. Du zahlst nichts.`;
+    app.innerHTML = `${kopf(g ? (e.sieger ? `${g.name} gewinnt` : 'Du gewinnst!') : 'Kein Sieger', '', '#/einstieg')}<p>${text}</p>
+      ${g && !e.blumensieg ? `<div class="bloecke">${g.offen.map(satz).join('')}${bloecke(c, g.offen.length).map(b => `<span class="block ${b.art}">${steine(b.steine)}</span>`).join('')}</div><p>Fünf Sätze und ein Paar. Wie viel das wert ist, sagen die ${fach('tai', '台')}, die stehen unter Regeln.</p>` : ''}
+      <p>Damit kennst du den ganzen Ablauf. Übe am besten noch ein, zwei geführte Runden und spiel dann ohne Hilfe. Dort kannst du Chancen und Gefahr einblenden.</p>
+      <div class="aktionen"><button type="button" class="haupt" data-tu="naechste">Noch eine geführte Runde</button><a class="knopf" href="#/spiel">Richtig spielen</a><a class="knopf" href="#/einstieg">Zu den Lektionen</a></div>`;
+    scrollTo(0, 0);
+  }
+
   function endseite() {
+    if (lehre) return lehrende();
     const e = ergebnis, s = e.art === 'sieg' ? spieler[e.sieger] : null;
     const l = fehler.sort((a, b) => b.verlust - a.verlust).slice(0, 3);
     const wie = !s ? '' : e.zahler === null ? 'selbst gezogen' : e.blumensieg ? `${spieler[e.zahler].name} zahlt` : e.zahler ? `Abwurf von ${spieler[e.zahler].name}` : 'dein Abwurf';
     const c = s && Int8Array.from(s.hand); if (s && e.stein !== null) c[e.stein]--;
     app.innerHTML = `${kopf(s ? (e.sieger ? `${s.name} gewinnt` : 'Du gewinnst') : 'Unentschieden')}
       ${s ? `<p>${wie}</p><div class="siegerhand">${s.offen.map(satz).join('')}<span class="satz">${steine(liste(c))}</span>${e.stein !== null ? `<span class="satz">${stein(e.stein, { klasse: 'richtig' })}</span>` : ''}</div>
-        <table class="tai"><tbody>${e.posten.map(p => `<tr><td><span class="wort" lang="zh-Hant">${p.zeichen}<small>${p.zhuyin}</small></span></td><td>${p.name}${p.mal > 1 ? ` × ${p.mal}` : ''}</td><td>${p.tai}</td></tr>`).join('') || '<tr><td colspan="2">Keine Extras</td><td>0</td></tr>'}
+        <table class="tai"><tbody>${e.posten.map(p => `<tr><td><span class="wort" lang="zh-Hant">${p.zeichen}<small>${p.zhuyin}</small></span></td><td>${p.id ? fach('tai-' + p.id, p.name) : p.name}${p.mal > 1 ? ` × ${p.mal}` : ''}</td><td>${p.tai}</td></tr>`).join('') || '<tr><td colspan="2">Keine Extras</td><td>0</td></tr>'}
         ${e.geberTai && (e.sieger === e.geber || e.zahler === null || e.zahler === e.geber) ? `<tr><td><span class="wort" lang="zh-Hant">莊家<small>ㄓㄨㄤ ㄐㄧㄚ</small></span></td><td>Geber${e.serie ? `, ${e.serie}. Mal in Folge` : ''}${e.zahler === null && e.sieger !== e.geber ? ` (nur für ${spieler[e.geber].name})` : ''}</td><td>+${e.geberTai}</td></tr>` : ''}</tbody></table>`
         : `<p>Die Mauer ist leer. ${e.wartend.map((w, p) => (w ? spieler[p].name : '')).filter(Boolean).join(', ') || 'Niemand'} ${e.wartend.filter(Boolean).length > 1 ? 'haben' : 'hat'} gewartet.</p>`}
       <ul class="konto">${spieler.map((x, p) => `<li><span lang="zh-Hant">${x.name}</span><b class="${e.zahlungen[p] < 0 ? 'minus' : e.zahlungen[p] ? 'plus' : ''}">${e.zahlungen[p] > 0 ? '+' : ''}${e.zahlungen[p]}</b><small>${x.punkte}</small></li>`).join('')}</ul>
@@ -176,8 +218,8 @@ async function spiele(app) {
     fehler = []; meldung = ''; ergebnis = null; partie.regeln = regeln();
     try { ergebnis = await partie.hand(); } catch (e) { if (e instanceof Weg) return; throw e; }
     if (!app.isConnected) return;
-    daten.stand = { punkte: spieler.map(s => s.punkte), geber: partie.geber, serie: partie.serie, runde: partie.runde, nummer: partie.nummer };
-    zaehleMit('spiel', ergebnis.sieger === 0);
+    if (lehre) lehre();
+    else { daten.stand = { punkte: spieler.map(s => s.punkte), geber: partie.geber, serie: partie.serie, runde: partie.runde, nummer: partie.nummer }; zaehleMit('spiel', ergebnis.sieger === 0); }
     endseite();
   }
   runde();

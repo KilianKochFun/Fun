@@ -5,7 +5,7 @@ import { ausLage } from './spiel.js';
 import { CHARAKTERE } from './gegner.js';
 import { risiko } from './risiko.js';
 import { kandidaten, mittel, vergleich } from './probe.js';
-import { mehrzahl, prozent, stein, steine, weit } from './app.js';
+import { mehrzahl, prozent, stein, steine, weit, fach } from './app.js';
 
 const ganz = p => (p > 0 && p < .005 ? 'unter 1\u00a0%' : `${Math.round(100 * p)}\u00a0%`);   // Ergebnisse der Durchgänge sind nicht genauer
 const punkte = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(Math.round(x))}`;
@@ -67,12 +67,12 @@ function danach(u, x) {
 }
 const wer = (u, j) => `<span lang="zh-Hant">${CHARAKTERE[u.p.spieler[j].typ].name}</span>`;
 function gefahrgrund(u, i, r) {
-  if (r.frisch) return `Seit seinem letzten Abwurf lag schon ein ${z(i)} da, und er hat nicht gewonnen. Also wartet er nicht darauf (跟打).`;
+  if (r.frisch) return `Seit seinem letzten Abwurf lag schon ein ${z(i)} da, und er hat nicht gewonnen. Also wartet er nicht darauf (${fach('genda', '跟打')}).`;
   if (r.eigen) return `Er hat ${z(i)} selbst schon abgeworfen.`;
   const n = u.sicht[i];
-  if (istEhre(i)) return n >= 3 ? `Du siehst schon ${n}, daraus wird kein Drilling mehr.` : n === 2 ? 'Einer liegt schon, nur ein Paar könnte noch darauf warten.' : 'Noch keiner zu sehen (生張).';
+  if (istEhre(i)) return n >= 3 ? `Du siehst schon ${n}, daraus wird kein Drilling mehr.` : n === 2 ? 'Einer liegt schon, nur ein Paar könnte noch darauf warten.' : `Noch keiner zu sehen (${fach('shengzhang', '生張')}).`;
   const nb = [i - 3, i + 3].filter(a => a >= 0 && Math.floor(a / 9) === Math.floor(i / 9) && u.p.spieler[r.platz].geworfen.includes(a));
-  if (r.suji) return `${aufzaehlung(nb.map(a => z(a)))} liegt bei ihm, das nimmt ihm ${r.suji === 2 ? 'die beidseitigen Wartungen' : 'eine der beiden beidseitigen Wartungen'} (筋).`;
+  if (r.suji) return `${aufzaehlung(nb.map(a => z(a)))} liegt bei ihm, das nimmt ihm ${r.suji === 2 ? 'die beidseitigen Wartungen' : 'eine der beiden beidseitigen Wartungen'} (${fach('jin', '筋')}).`;
   return `Weder ${z(i)} noch ${aufzaehlung([i - 3, i + 3].filter(a => a >= 0 && Math.floor(a / 9) === Math.floor(i / 9)).map(a => z(a))) || 'ein Nachbar'} liegt bei ihm.`;
 }
 
@@ -124,7 +124,7 @@ export function erklaerung(u, wahl, werte, stand, offen) {
     <p class="leise">Die unsichtbaren Steine werden jedes Mal neu verteilt, passend zu Auslagen und Abwürfen. Für dich spielt danach das Profi-Programm weiter. Menschen spielen anders, ein Unterschied unter 3 Punkten sagt nichts.</p>` : '<p>Wird gerade gerechnet …</p>';
   return `<p class="warum">${warum(u, a, v, w(a.stein), w(v.stein))}</p>
     <div class="schritte">
-    ${block('weit', '1. Wie weit bin ich?', weit(u.l[0].schritte), `<div class="bloecke">${bl.map(x => `<span class="block ${x.art}">${steine(x.steine)}</span>`).join('')}</div><p>${u.s.offen.length ? `${mehrzahl(u.s.offen.length, 'Satz liegt', 'Sätze liegen')} schon offen. ` : ''}Grün ist ein fertiger Satz, violett das Paar, grau etwas Angefangenes. Am Ende brauchst du sechs Blöcke: fünf Sätze und ein Paar. ${urteilText}</p>`, offen)}
+    ${block('weit', '1. Wie weit bin ich?', weit(u.l[0].schritte), `<div class="bloecke">${bl.map(x => `<span class="block ${x.art}">${steine(x.steine)}</span>`).join('')}</div><p>${u.s.offen.length ? `${mehrzahl(u.s.offen.length, 'Satz liegt', 'Sätze liegen')} schon offen. ` : ''}Grün ist ein fertiger Satz, violett das Paar, grau etwas Angefangenes. Am Ende brauchst du sechs ${fach('block', 'Blöcke')}: fünf Sätze und ein Paar. ${urteilText}</p>`, offen)}
     ${block('tempo', '2. Was hält am meisten offen?', paar.map(x => `${z(x.stein)} ${x.schritte > u.l[0].schritte ? 'Schritt zurück' : x.summe}`).join(' · '), paar.map(x => rechnung(u, x)).join(''), offen)}
     ${block('droht', '3. Wer wartet schon?', droht.map(d => `${wer(u, d.j)} ${prozent(d.w)}`).join(' · '), droht.map(d => { const n = d.s.offen.filter(o => o.art !== 'ankong').length; return `<p>${wer(u, d.j)}: ${n ? mehrzahl(n, 'Satz', 'Sätze') : 'nichts'} offen, ${mehrzahl(d.s.geworfen.length, 'Abwurf', 'Abwürfe')}. In solchen Lagen wartet einer in <b>${prozent(d.w)}</b> der Fälle.</p><p class="helferreihe">${d.s.geworfen.length ? `Seine Abwürfe: ${steine(d.s.geworfen, { klasse: 'klein' })}` : ''}</p>`; }).join('') + '<p class="leise">Ausgezählt in 44.867 Runden der Computergegner. Die ganze Tabelle steht unter <a href="#/denken">Denken</a>.</p>', offen)}
     ${block('gefahr', '4. Wie gefährlich ist der Stein?', paar.map(x => `${z(x.stein)} ${prozent(x.risiko.gesamt)}`).join(' · '), paar.map(x => `<h3>${stein(x.stein, { klasse: 'klein' })} zusammen ${prozent(x.risiko.gesamt)}</h3>${x.risiko.je.map(r => `<p>${wer(u, r.platz)}: ${prozent(r.wartet)} wartet × ${r.quote ? prozent(r.quote) : '0 %'} trifft = <b>${r.risiko ? prozent(r.risiko) : '0 %'}</b>. ${gefahrgrund(u, x.stein, r)}</p>`).join('')}`).join(''), offen)}

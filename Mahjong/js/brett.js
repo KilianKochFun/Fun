@@ -23,8 +23,8 @@ function haufen(p) {
   }).join('');
 }
 
-export function brett(p, { dran = null, blase = null, warnung = daten.gefahr } = {}) {
-  const wild = daten.tisch === 'wild', rest = Math.max(0, p.mauer.length - p.vorn), weg = 144 - rest;
+export function brett(p, { dran = null, blase = null, warnung = daten.gefahr, tisch = daten.tisch } = {}) {
+  const wild = tisch === 'wild', rest = Math.max(0, p.mauer.length - p.vorn), weg = 144 - rest;
   const seiten = p.spieler.map((s, k) => {
     const letzter = p.letzterAbwurf?.platz === k, n = s.offen.reduce((a, o) => a + (o.art === 'folge' || o.art === 'drilling' ? 3 : 4), 0) + s.blumen.length + .6 * s.offen.length;
     // Mauer: 18 Stapel je Seite, wird reihum abgetragen

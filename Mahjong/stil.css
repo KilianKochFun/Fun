@@ -118,3 +118,17 @@ table.zahlen { display: table; color: var(--text); } table.zahlen td, table.zahl
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .aktionen .mini .stein > small { font-size: 7px; font-weight: 700; }
+
+/* Einstieg */
+.lektionen { list-style: none; margin: 18px 0; padding: 0; display: grid; gap: 8px; } .lektionen li { margin: 0; } .lektionen a { display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--flaeche); text-decoration: none; line-height: 1.3; }
+.lektionen i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--bg); font-style: normal; font-weight: 800; } .lektionen b { display: block; font-size: 1.15rem; } .lektionen .jetzt a { box-shadow: inset 0 0 0 2.5px var(--akzent); } .lektionen .jetzt i { background: var(--akzent); color: var(--auf-akzent); }
+.lehrzeile { display: grid; grid-template-columns: 124px 1fr; gap: 12px; align-items: center; margin: 12px 0; } .lehrzeile .reihe { flex-wrap: nowrap; } .lehrzeile .stein { --b: 28px; } .lehrzeile > .wort:first-child { font-size: 1.6rem; } .lehrzeile > span > .wort { margin-right: 6px; }
+.gross { width: 100%; margin-top: 16px; font-size: 1.1rem; min-height: 52px; } .balken { height: 6px; border-radius: 9px; background: var(--flaeche); overflow: hidden; } .balken i { display: block; height: 100%; border-radius: inherit; background: var(--akzent); }
+.grossesteine { display: flex; flex-wrap: wrap; gap: 14px 10px; margin: 18px 0; } .grossesteine .stein { --b: clamp(46px, 14vw, 62px); }
+.optionen { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; } .optionen button { min-height: 52px; font-size: 1.1rem; } .optionen .richtig { box-shadow: inset 0 0 0 3px #12935f; } .optionen .falsch { box-shadow: inset 0 0 0 3px #d3392e; }
+.fertige { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--leise); } .fertige i.zu { --b: 12px; } .lehrzeile.eng { grid-template-columns: 74px 1fr; } .optionen b { font-size: 1.25em; margin-right: 4px; }
+.knopf { display: inline-grid; place-items: center; min-height: 46px; padding: 10px 16px; border-radius: 14px; border: 1.5px solid var(--rand); background: var(--flaeche); font-weight: 600; text-decoration: none; } .knopf.haupt { background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); }
+.stein.rat { box-shadow: inset 0 0 0 3px #e09b12, 0 calc(var(--b) * .07) 0 var(--kante); }
+.fach { cursor: pointer; text-decoration: underline dotted 2px var(--akzent); text-underline-offset: 3px; } .fach:hover { color: var(--akzent); }
+.wortzettel { width: min(100% - 32px, 440px); border: 0; border-radius: 22px; padding: 20px; background: var(--bg); color: var(--text); box-shadow: 0 10px 50px rgb(0 0 0 / .4); } .wortzettel::backdrop { background: rgb(0 0 0 / .5); } .wortzettel h2 { margin: 0 0 8px; } .wortzettel h2 small { font-size: .6em; } .wortzettel button { margin-top: 8px; } .wortzettel .stein { --b: 30px; }
+@media (min-width: 720px) { .lehrzeile { grid-template-columns: 136px 1fr; } .lehrzeile.eng { grid-template-columns: 80px 1fr; } .gross { width: auto; min-width: 220px; } .optionen { grid-template-columns: repeat(4, 1fr); } }

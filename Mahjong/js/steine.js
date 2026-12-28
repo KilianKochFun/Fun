@@ -35,8 +35,8 @@ export const summe = c => { let s = 0; for (let i = 0; i < ARTEN; i++) s += c[i]
 // Kurzschreibweise für Tests und Stellungen: "123m 55p 78s 東東"
 export function lies(text) {
   const l = [];
-  for (const [, z, f, e] of text.matchAll(/(\d+)([mps])|([東南西北中發白])/g)) {
-    if (e) l.push(27 + '東南西北中發白'.indexOf(e));
+  for (const [, z, f, e] of text.matchAll(/(\d+)([mps])|([東南西北中發白春夏秋冬梅蘭竹菊])/g)) {
+    if (e) l.push(27 + '東南西北中發白春夏秋冬梅蘭竹菊'.indexOf(e));
     else for (const d of z) l.push('mps'.indexOf(f) * 9 + Number(d) - 1);
   }
   return l;
