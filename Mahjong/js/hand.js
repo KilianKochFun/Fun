@@ -1,20 +1,25 @@
 // Rechenkern: Wie weit ist eine Hand vom Warten (聽牌) entfernt, welche Steine helfen, wie wahrscheinlich kommen sie?
 import { ARTEN } from './steine.js';
 
-// Je Farbe: für jede Zahl fertiger Sätze m (0–5) und p = 0/1 (Augenpaar) die größte Zahl angefangener Sätze.
-// Ergebnis als Feld [p*6+m], -1 = geht nicht. Zwischengespeichert, weil dieselben Farben ständig wiederkommen.
-const speicher = [new Map(), new Map()];
-function gruppe(c, ab, laenge, ehre) {
-  let schluessel = 0;
-  for (let i = 0; i < laenge; i++) schluessel = schluessel * 5 + c[ab + i];
-  const karte = speicher[ehre ? 1 : 0];
-  let best = karte.get(schluessel);
-  if (best) return best;
-  best = new Int8Array(12).fill(-1);
-  const d = Array.from({ length: laenge + 2 }, (_, i) => (i < laenge ? c[ab + i] : 0));
+// Je Farbe: für jede Zahl fertiger Sätze m (0–5) und p = 0/1 (Augenpaar) die größte Zahl angefangener Sätze,
+// als Feld [p*6+m], -1 = geht nicht. Es gibt nur wenige verschiedene Felder, deshalb bekommt jedes eine Nummer.
+// Damit ist auch das Zusammensetzen der Farben nur noch Nachschlagen.
+const FARBEN = [[0, 9, 0], [9, 9, 0], [18, 9, 0], [27, 7, 1]], HOCH = Array.from({ length: 9 }, (_, i) => 5 ** i);
+const felder = [], nummern = new Map(), speicher = [new Map(), new Map()], paare = new Map(), urteile = new Map();
+function nummer(feld) {
+  const k = feld.join();
+  if (!nummern.has(k)) { nummern.set(k, felder.length); felder.push(feld); }
+  return nummern.get(k);
+}
+function schluessel(c, ab, laenge) { let k = 0; for (let i = 0; i < laenge; i++) k += c[ab + i] * HOCH[i]; return k; }
+function gruppe(k, laenge, ehre) {
+  let n = speicher[ehre].get(k);
+  if (n !== undefined) return n;
+  const best = new Int8Array(12).fill(-1), d = Array(laenge + 2).fill(0);
+  for (let i = 0, x = k; i < laenge; i++, x = Math.floor(x / 5)) d[i] = x % 5;
   (function weiter(i, m, p, t) {
     while (i < laenge && d[i] === 0) i++;
-    if (i >= laenge) { const k = p * 6 + m; if (t > best[k]) best[k] = t; return; }
+    if (i >= laenge) { const z = p * 6 + m; if (t > best[z]) best[z] = t; return; }
     if (d[i] >= 3) { d[i] -= 3; weiter(i, m + 1, p, t); d[i] += 3; }
     if (d[i] >= 2) {
       d[i] -= 2;
@@ -28,31 +33,37 @@ function gruppe(c, ab, laenge, ehre) {
     }
     const rest = d[i]; d[i] = 0; weiter(i + 1, m, p, t); d[i] = rest;   // übrige Steine dieser Art bleiben einzeln
   })(0, 0, 0, 0);
-  karte.set(schluessel, best);
-  return best;
+  speicher[ehre].set(k, n = nummer(best));
+  return n;
 }
+function zusammen(a, b) {
+  const k = a < b ? a * 65536 + b : b * 65536 + a;
+  let n = paare.get(k);
+  if (n !== undefined) return n;
+  const x = felder[a], y = felder[b], best = new Int8Array(12).fill(-1);
+  for (let p = 0; p < 2; p++) for (let m = 0; m < 6; m++) if (x[p * 6 + m] >= 0) for (let q = 0; p + q < 2; q++) for (let l = 0; m + l < 6; l++) {
+    const t = y[q * 6 + l], z = (p + q) * 6 + m + l;
+    if (t >= 0 && x[p * 6 + m] + t > best[z]) best[z] = Math.min(9, x[p * 6 + m] + t);
+  }
+  paare.set(k, n = nummer(best));
+  return n;
+}
+function urteil(n, offen) {
+  const k = n * 6 + offen;
+  let u = urteile.get(k);
+  if (u !== undefined) return u;
+  const s = 5 - offen, x = felder[n];
+  let best = 0;
+  for (let p = 0; p < 2; p++) for (let m = 0; m <= s; m++) if (x[p * 6 + m] >= 0) best = Math.max(best, 2 * m + Math.min(x[p * 6 + m], s - m) + p);
+  urteile.set(k, u = 2 * s - best);
+  return u;
+}
+const gruppen = c => FARBEN.map(([ab, l, e]) => gruppe(schluessel(c, ab, l), l, e));
 
 // Schritte bis zum Warten: 0 = wartet (聽牌), -1 = fertig (胡). offen = Zahl der bereits ausgelegten Sätze.
 export function schritte(c, offen = 0) {
-  const s = 5 - offen;
-  let a = gruppe(c, 0, 9, false);
-  for (const [ab, l, e] of [[9, 9, false], [18, 9, false], [27, 7, true]]) {
-    const b = gruppe(c, ab, l, e), n = new Int8Array(12).fill(-1);
-    for (let p = 0; p < 2; p++) for (let m = 0; m <= s; m++) {
-      const x = a[p * 6 + m]; if (x < 0) continue;
-      for (let q = 0; p + q < 2; q++) for (let k = 0; m + k <= s; k++) {
-        const y = b[q * 6 + k]; if (y < 0) continue;
-        const z = (p + q) * 6 + m + k; if (x + y > n[z]) n[z] = x + y;
-      }
-    }
-    a = n;
-  }
-  let best = 0;
-  for (let p = 0; p < 2; p++) for (let m = 0; m <= s; m++) {
-    const t = a[p * 6 + m]; if (t < 0) continue;
-    best = Math.max(best, 2 * m + Math.min(t, s - m) + p);
-  }
-  return 2 * s - best;
+  const [a, b, d, e] = gruppen(c);
+  return urteil(zusammen(zusammen(a, b), zusammen(d, e)), offen);
 }
 
 export const istFertig = (c, offen = 0) => schritte(c, offen) === -1;
@@ -60,15 +71,17 @@ export const istFertig = (c, offen = 0) => schritte(c, offen) === -1;
 // Welche Steine bringen eine Hand (16 Steine, bzw. 3 weniger je offenem Satz) einen Schritt weiter?
 // rest[i] = wie viele Steine der Art i noch nicht sichtbar sind.
 export function hilfreich(c, offen = 0, rest = null) {
-  const s = schritte(c, offen), steine = [];
+  const g = gruppen(c), ab = zusammen(g[0], g[1]), cd = zusammen(g[2], g[3]), s = urteil(zusammen(ab, cd), offen), steine = [];
   let summe = 0;
-  for (let i = 0; i < ARTEN; i++) {
-    if (c[i] >= 4) continue;
-    c[i]++;
-    const besser = schritte(c, offen) < s;
-    c[i]--;
-    if (besser) { const n = rest ? Math.max(0, rest[i]) : 4 - c[i]; steine.push({ stein: i, n }); summe += n; }
-  }
+  FARBEN.forEach(([start, laenge, ehre], f) => {
+    const andere = f < 2 ? zusammen(cd, g[1 - f]) : zusammen(ab, g[5 - f]), k = schluessel(c, start, laenge);
+    for (let j = 0; j < laenge; j++) {
+      const i = start + j;
+      if (c[i] >= 4 || urteil(zusammen(andere, gruppe(k + HOCH[j], laenge, ehre)), offen) >= s) continue;
+      const n = rest ? Math.max(0, rest[i]) : 4 - c[i];
+      steine.push({ stein: i, n }); summe += n;
+    }
+  });
   return { schritte: s, steine, summe };
 }
 export const wartet = (c, offen = 0) => (schritte(c, offen) === 0 ? hilfreich(c, offen).steine.map(x => x.stein) : []);

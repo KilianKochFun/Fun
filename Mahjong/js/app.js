@@ -2,13 +2,13 @@ import { bild, hanzi, istBlume, name, zahl } from './steine.js';
 import { STANDARD } from './tai.js';
 import { zeigeTisch } from './tisch.js';
 import { zeigeAbwurf, zeigeWarten } from './trainer.js';
-import { zeigeFormen, zeigeRegeln } from './seiten.js';
+import { zeigeDenken, zeigeFormen, zeigeRegeln } from './seiten.js';
 
 // ---------- Speicher (nur in diesem Browser) ----------
 const SCHLUESSEL = 'mahjong';
 let gespeichert = {};
 try { gespeichert = JSON.parse(localStorage.getItem(SCHLUESSEL)) || {}; } catch {}
-export const daten = { ziffern: true, zaehler: true, gefahr: false, tempo: 'mittel', gegner: ['xin', 'kuai', 'wen'], regeln: {}, stat: {}, stand: null, ...gespeichert };
+export const daten = { ziffern: true, zaehler: true, gefahr: false, tempo: 'mittel', tisch: 'ordentlich', gegner: ['xin', 'kuai', 'wen'], regeln: {}, stat: {}, stand: null, ...gespeichert };
 export function sichere() { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(daten)); } catch {} }
 export const regeln = () => ({ ...STANDARD, ...daten.regeln });
 export function zaehleMit(was, gut) { const s = daten.stat[was] ||= { n: 0, gut: 0 }; s.n++; if (gut) s.gut++; sichere(); }
@@ -27,15 +27,18 @@ export const weit = (s, lang) => (s < 0 ? 'fertig' : s === 0 ? 'wartet (聽牌)'
 export const kopf = (titel, rechts = '') => `<header class="kopf"><a class="zurueck" href="#/" aria-label="Zur Übersicht">←</a><h1>${titel}</h1>${rechts}</header>`;
 export const wahl = (was, werte, jetzt) => `<div class="wahl" role="group">${werte.map(([w, t]) => `<button type="button" data-${was}="${w}" aria-pressed="${w === jetzt}">${t}</button>`).join('')}</div>`;
 
+export const tischwahl = () => wahl('tisch', [['ordentlich', 'Geordnet'], ['wild', 'Durcheinander']], daten.tisch);
+
 // ---------- Startseite ----------
 function start(app) {
   const s = w => { const x = daten.stat[w]; return x?.n ? `<em>${Math.round(100 * x.gut / x.n)} % von ${x.n}</em>` : ''; };
   const sp = daten.stat.spiel;
   const karten = [
     ['spiel', 'Spielen', 'Gegen drei Gegner', [31, 32, 33], sp?.n ? `<em>${sp.gut} von ${mehrzahl(sp.n, 'Runde', 'Runden')} gewonnen</em>` : '', '#b7a2ff'],
-    ['abwurf', 'Abwerfen', 'Welcher Stein muss weg?', [3, 4, 27], s('abwurf'), '#ff9d85'],
+    ['abwurf', 'Abwerfen', 'Echte Lagen, mit Rechnung und Grund', [3, 4, 27], s('abwurf'), '#ff9d85'],
     ['warten', 'Warten', 'Welche Steine machen fertig?', [12, 13, 14], s('warten'), '#ffd15c'],
-    ['formen', 'Stellungen', 'Bekannte Formen und Faustregeln', [20, 20, 23], '', '#93c5ff'],
+    ['denken', 'Denken', 'Muster, Tabellen, Faustregeln', [6, 9, 30], '', '#f2a7d6'],
+    ['formen', 'Stellungen', 'Bekannte Formen beim Warten', [20, 20, 23], '', '#93c5ff'],
     ['regeln', 'Regeln', 'Ablauf, Punkte, Wörter', [34, 38, 30], '', '#86dcb4'],
   ];
   app.innerHTML = `<header class="kopf"><a class="zurueck" href="../" aria-label="Zu Kilians Seiten">←</a><h1>Mahjong <span lang="zh-Hant">麻將</span></h1></header>
@@ -43,7 +46,7 @@ function start(app) {
   <p class="leise">Taiwan-Version mit 16 Steinen und Blumen. Dein Stand bleibt in diesem Browser.</p>`;
 }
 
-const SEITEN = { spiel: zeigeTisch, abwurf: zeigeAbwurf, warten: zeigeWarten, formen: zeigeFormen, regeln: zeigeRegeln };
+const SEITEN = { spiel: zeigeTisch, abwurf: zeigeAbwurf, warten: zeigeWarten, denken: zeigeDenken, formen: zeigeFormen, regeln: zeigeRegeln };
 function weiche() {
   const alt = document.getElementById('app'), app = alt.cloneNode(false);   // neues Element: alte Ereignisse sind weg
   alt.replaceWith(app);

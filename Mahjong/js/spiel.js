@@ -13,6 +13,7 @@ export class Partie {
   }
   wind(p) { return (p - this.geber + 4) % 4; }
   rest() { return this.mauer.length - this.vorn; }
+  gesamt() { return this.spieler.reduce((n, s) => n + s.geworfen.length, 0); }
   // Was ein Spieler sieht: eigene Hand, alle Auslagen, alle Abwürfe.
   sichtbar(p) {
     const c = Int8Array.from(this.spieler[p].hand);
@@ -41,12 +42,16 @@ export class Partie {
   }
 
   async hand() {
-    this.mauer = mische(alleSteine(), this.zufall); this.vorn = 0; this.nummer++; this.gerufen = false; this.letzterAbwurf = null;
+    this.mauer = mische(alleSteine(), this.zufall); this.vorn = 0; this.nummer++; this.gerufen = false; this.letzterAbwurf = null; this.fluss = []; this.alle = [];
     for (const s of this.spieler) Object.assign(s, { hand: leer(), offen: [], blumen: [], abwurf: [], geworfen: [], gezogen: null, gesperrt: false });
     await this.zeige({ art: 'start' }, this);
     for (let k = 0; k < 4; k++) for (let n = 0; n < 16; n++) await this.nimm((this.geber + k) % 4);
     for (const s of this.spieler) s.gezogen = null;
-    let dran = this.geber, ziehen = true, hinten = false, nachKong = false;
+    return this.lauf(this.geber);
+  }
+  // Spielt ab hier zu Ende. ziehen = false: Platz dran hat schon 17 Steine und muss abwerfen.
+  async lauf(dran, ziehen = true) {
+    let hinten = false, nachKong = false;
     for (;;) {
       const s = this.spieler[dran];
       this.dran = dran;
@@ -85,11 +90,11 @@ export class Partie {
 
       s.hand[a.stein]--; s.abwurf.push(a.stein); s.geworfen.push(a.stein); s.gezogen = null; s.gesperrt = false;
       nachKong = false; hinten = false;
-      this.letzterAbwurf = { platz: dran, stein: a.stein };
+      this.letzterAbwurf = { platz: dran, stein: a.stein }; this.fluss.push({ platz: dran, stein: a.stein, nr: this.gesamt() }); this.alle.push({ platz: dran, stein: a.stein });
       await this.zeige({ art: 'abwurf', platz: dran, stein: a.stein }, this);
       const r = await this.reaktion(dran, a.stein, false);
       if (!r) { dran = (dran + 1) % 4; ziehen = true; continue; }
-      s.abwurf.pop();
+      s.abwurf.pop(); this.fluss.pop();
       if (r.art === 'hu') return this.gewinn({ sieger: r.platz, zahler: dran, stein: a.stein, letzter: this.rest() <= TOT });
       const n = this.spieler[r.platz];
       this.gerufen = true; this.letzterAbwurf = null;
@@ -163,4 +168,17 @@ export class Partie {
 export function steineVon(o) {
   if (o.art === 'folge') return [o.stein, o.stein + 1, o.stein + 2];
   return Array(o.art === 'drilling' ? 3 : 4).fill(o.stein);
+}
+
+// Eine Lage als einfache Daten, zum Speichern, Verschicken und Weiterspielen.
+export function lage(p) {
+  return { mauer: p.mauer.slice(), vorn: p.vorn, geber: p.geber, serie: p.serie, runde: p.runde, nummer: p.nummer, gerufen: p.gerufen, fluss: p.fluss.map(f => ({ ...f })), alle: p.alle.map(f => ({ ...f })), letzterAbwurf: p.letzterAbwurf,
+    spieler: p.spieler.map(s => ({ ...s, hand: Array.from(s.hand), offen: s.offen.map(o => ({ ...o })), blumen: s.blumen.slice(), abwurf: s.abwurf.slice(), geworfen: s.geworfen.slice() })) };
+}
+export function ausLage(l, rest = {}) {
+  const { spieler, mauer, vorn, gerufen, fluss, alle, letzterAbwurf, geber, serie, runde, nummer } = structuredClone(l);
+  const p = new Partie({ spieler, stand: { geber, serie, runde, nummer }, ...rest });
+  Object.assign(p, { mauer, vorn, gerufen, fluss, alle, letzterAbwurf });
+  for (const s of p.spieler) s.hand = Int8Array.from(s.hand);
+  return p;
 }

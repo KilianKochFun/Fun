@@ -1,8 +1,9 @@
 import { lies, zaehle } from './steine.js';
-import { hilfreich } from './hand.js';
+import { chance, hilfreich } from './hand.js';
+import { TREFFER, WARTET } from './risiko.js';
 import { FORMEN, REGELN } from './formen.js';
 import { STANDARD, TABELLE } from './tai.js';
-import { daten, kopf, mehrzahl, regeln, sichere, steine } from './app.js';
+import { daten, kopf, mehrzahl, prozent, regeln, sichere, steine } from './app.js';
 
 const w = (zeichen, zhuyin) => `<span class="wort" lang="zh-Hant">${zeichen}<small>${zhuyin}</small></span>`;
 
@@ -14,8 +15,40 @@ export function zeigeFormen(app) {
     const h = lies(f.hand), offen = (16 - h.length) / 3, n = hilfreich(zaehle(h), offen).summe;
     return `<details class="form"><summary><span class="titel">${f.name}${f.zeichen ? ` ${w(f.zeichen, f.zhuyin)}` : ''}</span><span class="reihe">${steine(h)}</span></summary>
       <div class="antwort"><span class="reihe">${steine(lies(f.warten))}</span><b>${mehrzahl(n, 'Stein', 'Steine')}</b></div><p>${f.text}</p></details>`;
-  }).join('')}</div></section>
-  <section><h2>Faustregeln</h2><dl class="regeln">${REGELN.map(([t, x]) => `<dt>${t}</dt><dd>${x}</dd>`).join('')}</dl></section>`;
+  }).join('')}</div></section>`;
+}
+
+// ---------- Denken ----------
+const FRAGEN = [
+  ['Wie weit bin ich?', '向聽', 'ㄒㄧㄤˋ ㄊㄧㄥ', 'Blöcke zählen: fünf Sätze und ein Paar sind sechs. Daraus folgt, wie viele Schritte bis zum Warten fehlen.'],
+  ['Was hält am meisten offen?', '進張', 'ㄐㄧㄣˋ ㄓㄤ', 'Für jeden Abwurf die Steine zählen, die danach helfen. Was schon auf dem Tisch liegt, abziehen.'],
+  ['Wer wartet schon?', '聽牌', 'ㄊㄧㄥ ㄆㄞˊ', 'Offene Sätze und Zahl der Abwürfe sagen am meisten.'],
+  ['Wie gefährlich ist der Stein?', '放槍', 'ㄈㄤˋ ㄑㄧㄤ', 'Chance, dass jemand wartet, mal Chance, dass er genau darauf wartet.'],
+  ['Weiter oder aussteigen?', '下車', 'ㄒㄧㄚˋ ㄔㄜ', 'Weit weg und jemand wartet: aussteigen, nur noch Sicheres abwerfen. Nah dran: etwas Risiko lohnt sich.'],
+];
+const MUSTER = [
+  ['Mitlaufen', '跟打', 'ㄍㄣ ㄉㄚˇ', '', 'Was seit dem letzten Abwurf eines Gegners liegen blieb, ist gegen ihn völlig sicher. Seine Hand hat sich seitdem nicht geändert, er hätte sonst gewonnen. Das gilt auch für seinen eigenen letzten Abwurf.'],
+  ['Selbst abgeworfen', '熟張', 'ㄕㄨˊ ㄓㄤ', '', 'Was ein Gegner früher abgeworfen hat, ist gegen ihn fast sicher. Anders als in Japan darf er darauf gewinnen, es kommt nur selten vor.'],
+  ['Dreierabstand', '筋', 'ㄐㄧㄣ', '147p', 'Wer 四筒 abwirft, hält kaum 二三 oder 五六. Beidseitig auf 一 oder 七 wartet er dann selten. Randstein mit 筋: Treffer nur noch halb so oft.'],
+  ['Wand', '壁', 'ㄅㄧˋ', '7777p', 'Siehst du alle vier 七筒, kann niemand mehr eine Folge mit 八筒 oder 九筒 bauen. Beide treffen dann nur noch als Paar oder Drilling.'],
+  ['Noch nie gesehen', '生張', 'ㄕㄥ ㄓㄤ', '發', 'Ein Drache oder Wind, von dem noch keiner liegt, wird spät in der Runde gefährlich. Liegt schon einer, sinkt die Gefahr auf weniger als die Hälfte, bei zweien fast auf null.'],
+  ['Block auflösen', '拆搭', 'ㄔㄞ ㄉㄚ', '89p', 'Sieben Blöcke sind einer zu viel. Löse den auf, für den am wenigsten Steine übrig sind. Bei Gleichstand den, dessen beide Steine ungefährlich sind, denn du wirfst beide nacheinander ab.'],
+  ['Doppeltes Loch', '', '', '357p', 'Drei Steine, zwei Löcher: 四 und 六 helfen, zusammen 8 Steine. So gut wie beidseitig, bis du dich festlegen musst.'],
+];
+export function zeigeDenken(app) {
+  const p = x => (x === null ? '' : prozent(x / 100)), t = TREFFER;
+  app.innerHTML = `${kopf('Denken')}
+  <section><h2>Fünf Fragen vor jedem Abwurf</h2><ol class="fragen">${FRAGEN.map(([f, a, b, x]) => `<li><b>${f}</b> ${w(a, b)}<br>${x}</li>`).join('')}</ol><p>Genau diese fünf Schritte rechnet dir <a href="#/abwurf">Abwerfen</a> für jede Lage vor.</p></section>
+  <section><h2>Muster</h2><div class="formen">${MUSTER.map(([n, a, b, h, x]) => `<div class="form muster"><span class="titel">${n}${a ? ` ${w(a, b)}` : ''}</span>${h ? `<span class="reihe">${steine(lies(h))}</span>` : ''}<p>${x}</p></div>`).join('')}</div></section>
+  <section><h2>Wartet er schon?</h2><table class="zahlen"><thead><tr><th>Offene Sätze</th>${[3, 6, 9, 12, 15].map(n => `<th>${n}</th>`).join('')}</tr></thead><tbody>${WARTET.map((r, k) => `<tr><th>${k}</th>${[3, 6, 9, 12, 15].map(n => k >= 3 && n === 3 ? '<td></td>' : `<td style="--g:${r[n]}%">${p(r[n])}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="leise">Spalten: seine Abwürfe bisher.</p></section>
+  <section><h2>Trifft der Stein, falls er wartet?</h2><table class="zahlen"><thead><tr><th></th><th>sonst</th><th>筋</th><th>selbst abgeworfen</th></tr></thead><tbody>
+    ${[['1 oder 9', t.rand], ['2 oder 8', t.zwei], ['3 oder 7', t.drei], ['4, 5, 6', t.mitte]].map(([n, r]) => `<tr><th>${n}</th><td style="--g:${5 * r[0][0]}%">${p(r[0][0])}</td><td style="--g:${5 * r[2][0]}%">${p(r[2][0])}</td><td>${p(t.fluss[0])}</td></tr>`).join('')}
+    <tr><th>Wind, Drache</th><td style="--g:${5 * t.ehre[0]}%">${p(t.ehre[0])}</td><td></td><td>${p(.2)}</td></tr></tbody></table>
+    <p>Beispiel: Ein Gegner mit drei offenen Sätzen und 12 Abwürfen wartet in ${p(WARTET[3][12])} der Fälle. Deine 五筒 trifft dann zu ${p(t.mitte[0][0])}. Zusammen ${prozent(WARTET[3][12] * t.mitte[0][0] / 1e4)}.</p></section>
+  <section><h2>Was kostet Risiko?</h2><p>Ein Gewinn bringt im Schnitt 231 Punkte, ein Treffer kostet 139. Ein Abwurf mit 5 % Gefahr kostet dich also rund 7 Punkte. Das lohnt sich, wenn er deine Gewinnchance um mindestens 3 Prozentpunkte hebt.</p>
+    <p class="leise">Alle Zahlen sind ausgezählt, aus Runden der Computergegner mit 底 100 und 台 20.</p></section>
+  <section><h2>Hilfreiche Steine in Prozent</h2><table class="zahlen"><thead><tr><th>Steine</th><th>1 Zug</th><th>3 Züge</th><th>6 Züge</th></tr></thead><tbody>${[4, 8, 12, 16, 20, 30].map(n => `<tr><th>${n}</th>${[1, 3, 6].map(k => `<td style="--g:${70 * chance(n, 80, k)}%">${prozent(chance(n, 80, k))}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="leise">Bei 80 unsichtbaren Steinen, etwa Mitte der Runde. Gerechnet mit 1 − (80−n)/80 · (79−n)/79 · …</p></section>
+  <section><h2>Faustregeln</h2><dl class="regeln">${REGELN.map(([a, x]) => `<dt>${a}</dt><dd>${x}</dd>`).join('')}</dl></section>`;
 }
 
 // ---------- Regeln ----------

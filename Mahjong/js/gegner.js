@@ -31,9 +31,6 @@ export function gefahr(stein, partie, platz, sicht = partie.sichtbar(platz)) {
   return 1 - gut;
 }
 
-// Dieselbe Schätzung als Wahrscheinlichkeit. Geeicht an 7900 Runden zwischen den Gegnern (rund 400000 Abwürfe).
-export const gefahrInProzent = g => .16 * g * g;
-
 // Lohnt sich eine Farbe? Zahl der Steine in der stärksten Farbe plus Ehren.
 function lieblingsfarbe(s) {
   const n = [0, 0, 0, 0];
