@@ -39,28 +39,39 @@ export function verteile(l, zufall) {
   return alsLage(p);
 }
 
-// Ein Durchgang: Platz 0 wirft stein ab, danach spielt an seiner Stelle der Profi weiter.
-export async function durchgang(verteilt, stein, saat, regeln) {
-  let erst = true, genommen = null;
+// Was Platz 0 tun kann: ein Stein (Zahl) heißt abwerfen, sonst eine Antwort wie in spiel.js. id macht sie unterscheidbar.
+export const idVon = t => (typeof t === 'number' ? t : t.art === 'abwurf' ? t.stein : t.art === 'folge' ? `folge-${t.mit.join('-')}` : t.kong ? `${t.kong.art}-${t.kong.stein}` : t.art);
+
+// Ein Durchgang: Platz 0 tut tat, danach spielt an seiner Stelle der Profi weiter.
+// ruf = { von, stein }: Es geht nicht um den eigenen Zug, sondern um diesen Abwurf. Er wird noch einmal gespielt, damit auch die anderen rufen können.
+export async function durchgang(verteilt, tat, saat, regeln, ruf = null) {
+  let erst = true, genommen = null; const stein = typeof tat === 'number';
   const p = ausLage(verteilt, { regeln, zufall: wuerfel(saat),
-    frage: async (q, a, x) => { if (erst) { erst = false; return { art: 'abwurf', stein }; } return entscheide(q, a, x); },
+    frage: async (q, a, x) => {
+      if (ruf && !p.letzterAbwurf && erst && q === ruf.von) return { art: 'abwurf', stein: ruf.stein };
+      if (erst && q === 0) { erst = false; return stein ? { art: 'abwurf', stein: tat } : tat; }
+      return entscheide(q, a, x);
+    },
     zeige: async e => { if (genommen === null && e.art !== 'abwurf') genommen = e.art === 'ruf' && e.von === 0 ? e.ruf : ''; } });
   p.spieler[0].typ = 'lao';
-  const e = await p.lauf(0, false);
+  if (ruf) { const s = p.spieler[ruf.von]; s.hand[ruf.stein]++; for (const l of [s.abwurf, s.geworfen, p.fluss, p.alle]) l.pop(); p.letzterAbwurf = null; }
+  const e = ruf ? await p.lauf(ruf.von, false) : await p.lauf(0, !stein, !stein);
   return { punkte: e.zahlungen[0], sieg: e.sieger === 0, zahlt: e.zahler === 0, leer: e.art === 'leer', sofort: genommen === '' && e.zahler === 0 && p.spieler[0].geworfen.length === verteilt.spieler[0].geworfen.length + 1, genommen: genommen || '' };
 }
 
-export async function probe(l, kandidaten, { regeln, saat = 1, anzahl = 800, sekunden = 10, melde = () => {}, atme = async () => {} }) {
-  const w = kandidaten.map(stein => ({ stein, punkte: [], sieg: 0, gewinn: 0, zahlt: 0, leer: 0, sofort: 0, folge: 0, drilling: 0, kong: 0 })), ende = Date.now() + 1000 * sekunden;
+// genug(werte, n): bricht vorher ab, wenn die Sache schon klar ist.
+export async function probe(l, kandidaten, { regeln, saat = 1, anzahl = 800, sekunden = 10, melde = () => {}, atme = async () => {}, ruf = null, genug = () => false }) {
+  const w = kandidaten.map(tat => ({ id: idVon(tat), stein: idVon(tat), tat, punkte: [], sieg: 0, gewinn: 0, zahlt: 0, leer: 0, sofort: 0, folge: 0, drilling: 0, kong: 0 })), ende = Date.now() + 1000 * sekunden;
   for (let k = 0; k < anzahl && Date.now() < ende; k++) {
     const v = verteile(l, wuerfel(saat * 1000003 + k));
     for (const x of w) {
-      const e = await durchgang(v, x.stein, saat * 7919 + k, regeln);
+      const e = await durchgang(v, x.tat, saat * 7919 + k, regeln, ruf);
       x.punkte.push(e.punkte); for (const f of ['sieg', 'zahlt', 'leer', 'sofort']) if (e[f]) x[f]++;
       if (e.sieg) x.gewinn += e.punkte;
       if (e.genommen) x[e.genommen]++;
     }
     if (k % 10 === 9) { melde(w, k + 1); await atme(); }
+    if (genug(w, k + 1)) break;
   }
   melde(w, w[0]?.punkte.length ?? 0, true);
   return w;
@@ -70,6 +81,25 @@ export const mittel = l => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length);
 export function vergleich(a, b) {
   const n = Math.min(a.length, b.length), d = Array.from({ length: n }, (_, k) => a[k] - b[k]), m = mittel(d);
   return { d: m, fehler: n > 1 ? Math.sqrt(d.reduce((s, x) => s + (x - m) ** 2, 0) / (n - 1) / n) : Infinity };
+}
+// Ergebnisse gibt es roh (punkte: jeder Durchgang) oder verdichtet zum Speichern (n, schnitt, gegen). Beides liest man hierüber.
+export const anzahl = w => w.punkte?.length ?? w.n;
+export const schnitt = w => (w.punkte ? mittel(w.punkte) : w.schnitt);
+export const abstand = (a, b) => (a.punkte ? vergleich(a.punkte, b.punkte) : { d: a.gegen[b.id][0], fehler: a.gegen[b.id][1] });
+const kurz = x => Math.round(10 * x) / 10;
+export const verdichte = l => l.map(({ punkte, ...w }) => ({ ...w, gewinn: Math.round(w.gewinn), n: punkte.length, schnitt: kurz(mittel(punkte)), gegen: Object.fromEntries(l.map(y => { const v = vergleich(punkte, y.punkte); return [y.id, [kurz(v.d), kurz(v.fehler)]]; })) }));
+
+// Ab wann ist ein Unterschied echt? Knappere Abstände gelten als gleich gut.
+export const SICHER = 2.5;
+export const gleichauf = v => v.d < SICHER * v.fehler || v.d < 3;
+// Das Beste und wie weit die Wahl davon weg ist. lieber: gilt bei Gleichstand (der schnellste Abwurf, oder nicht rufen).
+export function bewertung(werte, wahl, lieber) {
+  const l = (werte || []).filter(w => anzahl(w) >= 60); if (!l.length) return null;
+  const top = l.reduce((a, b) => (schnitt(b) > schnitt(a) ? b : a)), gern = l.find(w => w.id === lieber), best = gern && gern !== top && gleichauf(abstand(top, gern)) ? gern : top;
+  const w = l.find(x => x.id === wahl); if (!w) return { best, art: null };
+  if (w === best) return { best, art: 'gut', d: 0 };
+  const v = abstand(best, w);
+  return gleichauf(v) ? { best, art: 'gut', d: 0 } : { best, art: v.d < 12 ? 'mittel' : 'schlecht', d: v.d };
 }
 
 // Welche Abwürfe sind einen Vergleich wert? Die schnellsten und der sicherste.

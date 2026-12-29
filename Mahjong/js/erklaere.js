@@ -4,7 +4,7 @@ import { abwuerfe, bloecke, chance } from './hand.js';
 import { ausLage } from './spiel.js';
 import { CHARAKTERE } from './gegner.js';
 import { risiko } from './risiko.js';
-import { kandidaten, mittel, vergleich } from './probe.js';
+import { abstand, anzahl, bewertung, gleichauf, kandidaten, schnitt } from './probe.js';
 import { mehrzahl, prozent, stein, steine, weit, wert, fach } from './app.js';
 
 const ganz = p => (p > 0 && p < .005 ? 'unter 1\u00a0%' : `${Math.round(100 * p)}\u00a0%`);   // Ergebnisse der Durchgänge sind nicht genauer
@@ -31,17 +31,12 @@ export { kandidaten };
 
 // Bester Abwurf nach den Durchgängen. Liegt der schnellste praktisch gleichauf, gilt er.
 export function bester(u, werte) {
-  const l = werte?.filter(w => w.punkte.length >= 60); if (!l?.length) return null;
-  const top = l.reduce((a, b) => (mittel(b.punkte) > mittel(a.punkte) ? b : a)), schnell = l.find(w => w.stein === u.l[0].stein);
-  if (schnell && schnell !== top) { const v = vergleich(top.punkte, schnell.punkte); if (v.d < 2 * v.fehler || v.d < 2) return schnell; }
-  return top;
+  return bewertung(werte, null, u.l[0].stein)?.best || null;
 }
+export const urteilstext = (x, wahl, name) => (x.best.id === wahl ? 'Beste Wahl.' : x.art === 'gut' ? `Praktisch gleich gut wie ${name.replace('Nicht rufen', 'nicht rufen')}.` : `${name} ist besser, im Schnitt um ${Math.round(x.d)} Punkte je Runde.`);
 export function urteil(u, werte, wahl, stand) {
-  const b = bester(u, werte), w = werte?.find(x => x.stein === wahl); if (!b || !w || !stand.fertig) return null;
-  if (b === w) return { art: 'gut', best: b.stein, text: 'Beste Wahl.' };
-  const v = vergleich(b.punkte, w.punkte);
-  if (v.d < 2 * v.fehler || v.d < 3) return { art: 'gut', best: b.stein, text: `Praktisch gleich gut wie ${z(b.stein)}.` };
-  return { art: v.d < 12 ? 'mittel' : 'schlecht', best: b.stein, text: `${z(b.stein)} ist besser, im Schnitt um ${Math.round(v.d)} Punkte je Runde.` };
+  const x = stand.fertig && bewertung(werte, wahl, u.l[0].stein); if (!x || !x.art) return null;
+  return { art: x.art, best: x.best.stein, text: urteilstext(x, wahl, z(x.best.stein)) };
 }
 
 const aufzaehlung = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l.at(-1);
@@ -91,8 +86,8 @@ function warum(u, a, b, wa, wb) {   // a = Empfehlung, b = Vergleich
   if (d <= -.006 && (a.schritte < b.schritte || a.summe > b.summe)) l.push(`${z(a.stein)} ist zwar gefährlicher (${prozent(a.risiko.gesamt)} statt ${prozent(b.risiko.gesamt)}), das Tempo wiegt hier aber mehr.`);
   else if (Math.abs(d) >= .006) l.push(`${z(r.stein)} ist gefährlicher (${prozent(r.risiko.gesamt)} statt ${prozent((d > 0 ? a : b).risiko.gesamt)}), vor allem wegen ${wer(u, g.platz)}.`);
   else if (Math.max(a.risiko.gesamt, b.risiko.gesamt) < .01) l.push('Gefährlich ist hier beides kaum.');
-  if (wa && wb) { const q = (w, f) => ganz(w[f] / w.punkte.length); l.push(`Zu Ende gespielt gewinnst du mit ${z(a.stein)} ${q(wa, 'sieg')} der Runden und zahlst in ${q(wa, 'zahlt')}, mit ${z(b.stein)} ${q(wb, 'sieg')} und ${q(wb, 'zahlt')}.`);
-    const v = vergleich(wa.punkte, wb.punkte); if (v.d < 2 * v.fehler || v.d < 3) l.push('Unterm Strich ist das praktisch gleich gut.');
+  if (wa && wb) { const q = (w, f) => ganz(w[f] / anzahl(w)); l.push(`Zu Ende gespielt gewinnst du mit ${z(a.stein)} ${q(wa, 'sieg')} der Runden und zahlst in ${q(wa, 'zahlt')}, mit ${z(b.stein)} ${q(wb, 'sieg')} und ${q(wb, 'zahlt')}.`);
+    if (gleichauf(abstand(wa, wb))) l.push('Unterm Strich ist das praktisch gleich gut.');
     const g = w => (w.sieg >= 30 ? w.gewinn / w.sieg : 0); if (g(wa) && g(wb) && g(wa) - g(wb) >= 25) l.push(`Dafür sind deine Gewinne größer: im Schnitt ${Math.round(g(wa))} statt ${Math.round(g(wb))} Punkte.`); }
   return l.join(' ');
 }
@@ -113,14 +108,14 @@ function rechnung(u, x) {
 export function erklaerung(u, wahl, werte, stand, offen) {
   const b = bester(u, werte), hatWahl = wahl !== null && wahl !== undefined;
   const a = u.von(b ? b.stein : u.l[0].stein);
-  const zweiter = werte && b ? [...werte].filter(w => w !== b).sort((x, y) => mittel(y.punkte) - mittel(x.punkte))[0]?.stein : u.l[1]?.stein;
-  const v = u.von(hatWahl && wahl !== a.stein ? wahl : zweiter ?? u.l[0].stein), w = i => werte?.find(x => x.stein === i && x.punkte.length >= 60);
+  const zweiter = werte && b ? [...werte].filter(w => w !== b).sort((x, y) => schnitt(y) - schnitt(x))[0]?.stein : u.l[1]?.stein;
+  const v = u.von(hatWahl && wahl !== a.stein ? wahl : zweiter ?? u.l[0].stein), w = i => werte?.find(x => x.stein === i && anzahl(x) >= 60);
   const bl = bloecke(u.s.hand, u.s.offen.length), zaehl = f => bl.filter(x => x.art === f).length, saetze = zaehl('satz') + u.s.offen.length, summe = saetze + zaehl('halb') + zaehl('paar');
   const urteilText = summe > 6 ? `Du hast ${summe}, also ${summe === 7 ? 'einen' : summe - 6} zu viel. Löse den schwächsten auf.` : summe === 6 ? 'Die hast du. Meist gehen jetzt zuerst die Einzelsteine.' : `Du hast erst ${summe}. Behalte Einzelsteine, die leicht Nachbarn finden.`;
   const droht = [1, 2, 3].map(j => ({ j, s: u.p.spieler[j], w: u.l[0].risiko.je.find(x => x.platz === j).wartet })).sort((x, y) => y.w - x.w);
   const paar = [a, v].filter((x, k, l) => l.indexOf(x) === k);
-  const tabelle = werte?.length && werte[0].punkte.length >= 60 ? `<table class="probe"><thead><tr><th></th><th>gewinnt</th><th>zahlt</th><th>Punkte</th></tr></thead><tbody>${[...werte].sort((x, y) => mittel(y.punkte) - mittel(x.punkte)).map(x => { const n = x.punkte.length; return `<tr class="${x.stein === wahl ? 'deine' : ''}"><td>${stein(x.stein, { klasse: 'klein' })}${x.stein === wahl ? ' <small>du</small>' : ''}</td><td>${ganz(x.sieg / n)}</td><td>${ganz(x.zahlt / n)}</td><td><b>${punkte(mittel(x.punkte))}</b></td></tr>`; }).join('')}</tbody></table>
-    <p>Und wer nimmt deinen Abwurf? ${paar.map(x => { const y = w(x.stein); if (!y) return ''; const n = y.punkte.length; return `${z(x.stein)}: 吃 ${ganz(y.folge / n)}, 碰 ${ganz((y.drilling + y.kong) / n)}, 胡 ${ganz(y.sofort / n)}.`; }).join(' ')}</p>
+  const tabelle = werte?.length && anzahl(werte[0]) >= 60 ? `<table class="probe"><thead><tr><th></th><th>gewinnt</th><th>zahlt</th><th>Punkte</th></tr></thead><tbody>${[...werte].sort((x, y) => schnitt(y) - schnitt(x)).map(x => { const n = anzahl(x); return `<tr class="${x.stein === wahl ? 'deine' : ''}"><td>${stein(x.stein, { klasse: 'klein' })}${x.stein === wahl ? ' <small>du</small>' : ''}</td><td>${ganz(x.sieg / n)}</td><td>${ganz(x.zahlt / n)}</td><td><b>${punkte(schnitt(x))}</b></td></tr>`; }).join('')}</tbody></table>
+    <p>Und wer nimmt deinen Abwurf? ${paar.map(x => { const y = w(x.stein); if (!y) return ''; const n = anzahl(y); return `${z(x.stein)}: 吃 ${ganz(y.folge / n)}, 碰 ${ganz((y.drilling + y.kong) / n)}, 胡 ${ganz(y.sofort / n)}.`; }).join(' ')}</p>
     <p class="leise">Die unsichtbaren Steine werden jedes Mal neu verteilt, passend zu Auslagen und Abwürfen. Für dich spielt danach das Profi-Programm weiter. Menschen spielen anders, ein Unterschied unter 3 Punkten sagt nichts.</p>` : '<p>Wird gerade gerechnet …</p>';
   return `<p class="warum">${warum(u, a, v, w(a.stein), w(v.stein))}</p>
     <div class="schritte">
@@ -128,5 +123,5 @@ export function erklaerung(u, wahl, werte, stand, offen) {
     ${block('tempo', '2. Was hält am meisten offen?', paar.map(x => `${z(x.stein)} ${wert(x, u.l[0])}`).join(' · '), paar.map(x => rechnung(u, x)).join(''), offen)}
     ${block('droht', '3. Wer wartet schon?', droht.map(d => `${wer(u, d.j)} ${prozent(d.w)}`).join(' · '), droht.map(d => { const n = d.s.offen.filter(o => o.art !== 'ankong').length; return `<p>${wer(u, d.j)}: ${n ? mehrzahl(n, 'Satz', 'Sätze') : 'nichts'} offen, ${mehrzahl(d.s.geworfen.length, 'Abwurf', 'Abwürfe')}. In solchen Lagen wartet einer in <b>${prozent(d.w)}</b> der Fälle.</p><p class="helferreihe">${d.s.geworfen.length ? `Seine Abwürfe: ${steine(d.s.geworfen, { klasse: 'klein' })}` : ''}</p>`; }).join('') + '<p class="leise">Ausgezählt in 44.867 Runden der Computergegner. Die ganze Tabelle steht unter <a href="#/denken">Denken</a>.</p>', offen)}
     ${block('gefahr', '4. Wie gefährlich ist der Stein?', paar.map(x => `${z(x.stein)} ${prozent(x.risiko.gesamt)}`).join(' · '), paar.map(x => `<h3>${stein(x.stein, { klasse: 'klein' })} zusammen ${prozent(x.risiko.gesamt)}</h3>${x.risiko.je.map(r => `<p>${wer(u, r.platz)}: ${prozent(r.wartet)} wartet × ${r.quote ? prozent(r.quote) : '0 %'} trifft = <b>${r.risiko ? prozent(r.risiko) : '0 %'}</b>. ${gefahrgrund(u, x.stein, r)}</p>`).join('')}`).join(''), offen)}
-    ${block('probe', `5. Unterm Strich`, werte?.[0]?.punkte.length >= 60 ? `${stand.n}-mal zu Ende gespielt${stand.fertig ? '' : ' …'}` : 'rechnet …', tabelle, offen)}</div>`;
+    ${block('probe', `5. Unterm Strich`, werte?.length && anzahl(werte[0]) >= 60 ? `${stand.n}-mal zu Ende gespielt${stand.fertig ? '' : ' …'}` : 'rechnet …', tabelle, offen)}</div>`;
 }

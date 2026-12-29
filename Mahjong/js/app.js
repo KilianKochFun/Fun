@@ -5,6 +5,8 @@ import { zeigeAbwurf, zeigeWarten } from './trainer.js';
 import { zeigeDenken, zeigeFormen, zeigeRegeln } from './seiten.js';
 import { geschafft, LEKTIONEN, naechsteLektion, zeigeEinstieg } from './einstieg.js';
 import { WOERTER } from './woerter.js';
+import { zeigePartien } from './nachlese.js';
+import { alle } from './partien.js';
 
 // ---------- Speicher (nur in diesem Browser) ----------
 const SCHLUESSEL = 'mahjong';
@@ -12,6 +14,7 @@ let gespeichert = {};
 try { gespeichert = JSON.parse(localStorage.getItem(SCHLUESSEL)) || {}; } catch {}
 export const daten = { ziffern: true, zaehler: true, gefahr: false, tempo: 'mittel', tisch: 'ordentlich', gegner: ['xin', 'kuai', 'wen'], regeln: {}, stat: {}, stand: null, ...gespeichert };
 export function sichere() { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(daten)); } catch {} }
+addEventListener('storage', e => { if (e.key === SCHLUESSEL && e.newValue) Object.assign(daten, JSON.parse(e.newValue)); });   // zweites Fenster offen: Stand übernehmen
 export const regeln = () => ({ ...STANDARD, ...daten.regeln });
 export function zaehleMit(was, gut) { const s = daten.stat[was] ||= { n: 0, gut: 0 }; s.n++; if (gut) s.gut++; sichere(); }
 
@@ -40,12 +43,13 @@ export const tischwahl = () => wahl('tisch', [['ordentlich', 'Geordnet'], ['wild
 // ---------- Startseite ----------
 function start(app) {
   const s = w => { const x = daten.stat[w]; return x?.n ? `<em>${Math.round(100 * x.gut / x.n)} % von ${x.n}</em>` : ''; };
-  const sp = daten.stat.spiel;
+  const sp = daten.stat.spiel, partien = alle().length;
   const karte = ([ziel, titel, text, l, stat, farbe]) => `<li style="--farbe:${farbe}"><a href="#/${ziel}"><span><b>${titel}</b>${text}${stat}</span><span class="faecher" aria-hidden="true">${steine(l)}</span></a></li>`;
   const n = geschafft(), dran = naechsteLektion();
   const einstieg = ['einstieg', 'Einstieg', dran ? (n ? `Weiter mit: ${LEKTIONEN[dran - 1].titel}` : 'Fang hier an, ganz ohne Vorwissen') : 'Alle Lektionen geschafft', [18, 13, 31], `<em>${n} von ${LEKTIONEN.length} Lektionen</em>`, '#86dcb4'];
   const ueben = [
     ['spiel', 'Spielen', 'Gegen drei Gegner', [31, 32, 33], sp?.n ? `<em>${sp.gut} von ${mehrzahl(sp.n, 'Runde', 'Runden')} gewonnen</em>` : '', '#b7a2ff'],
+    ['partien', 'Meine Partien', 'Nachspielen mit Bewertung', [29, 5, 22], partien ? `<em>${mehrzahl(partien, 'Runde', 'Runden')} gespeichert</em>` : '', '#9fdcf2'],
     ['warten', 'Warten', 'Welcher Stein fehlt noch?', [12, 13, 14], s('warten'), '#ffd15c'],
     ['abwurf', 'Abwerfen', 'Echte Lagen, mit Gefahr und Rechnung', [3, 4, 27], s('abwurf'), '#ff9d85'],
   ], lesen = [
@@ -69,7 +73,7 @@ function zeigeWort(id) {
 const wortAn = e => { const f = e.target.closest?.('[data-fach]'); if (!f || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); e.stopPropagation(); zeigeWort(f.dataset.fach); };
 addEventListener('click', wortAn, true); addEventListener('keydown', wortAn, true);
 
-const SEITEN = { einstieg: zeigeEinstieg, spiel: zeigeTisch, abwurf: zeigeAbwurf, warten: zeigeWarten, denken: zeigeDenken, formen: zeigeFormen, regeln: zeigeRegeln };
+const SEITEN = { einstieg: zeigeEinstieg, spiel: zeigeTisch, partien: zeigePartien, abwurf: zeigeAbwurf, warten: zeigeWarten, denken: zeigeDenken, formen: zeigeFormen, regeln: zeigeRegeln };
 function weiche() {
   const alt = document.getElementById('app'), app = alt.cloneNode(false);   // neues Element: alte Ereignisse sind weg
   alt.replaceWith(app);

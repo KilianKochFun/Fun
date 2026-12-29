@@ -41,8 +41,8 @@ export class Partie {
     return null;
   }
 
-  async hand() {
-    this.mauer = mische(alleSteine(), this.zufall); this.vorn = 0; this.nummer++; this.gerufen = false; this.letzterAbwurf = null; this.fluss = []; this.alle = [];
+  async hand(mauer = mische(alleSteine(), this.zufall)) {
+    this.mauer = mauer; this.vorn = 0; this.nummer++; this.gerufen = false; this.letzterAbwurf = null; this.fluss = []; this.alle = [];
     for (const s of this.spieler) Object.assign(s, { hand: leer(), offen: [], blumen: [], abwurf: [], geworfen: [], gezogen: null, gesperrt: false });
     await this.zeige({ art: 'start' }, this);
     for (let k = 0; k < 4; k++) for (let n = 0; n < 16; n++) await this.nimm((this.geber + k) % 4);
@@ -50,19 +50,22 @@ export class Partie {
     return this.lauf(this.geber);
   }
   // Spielt ab hier zu Ende. ziehen = false: Platz dran hat schon 17 Steine und muss abwerfen.
-  async lauf(dran, ziehen = true) {
+  // gezogen = true: Er hat gerade gezogen und darf auch 胡 oder 槓 sagen.
+  async lauf(dran, ziehen = true, gezogen = false) {
     let hinten = false, nachKong = false;
     for (;;) {
       const s = this.spieler[dran];
       this.dran = dran;
       let kannHu = false, letzter = false;
       if (ziehen) {
-        if (this.rest() <= TOT) return this.ende({ art: 'leer' });
-        await this.nimm(dran, hinten);
-        letzter = this.rest() <= TOT;
-        const b = this.blumensieg();
-        if (b) return this.gewinn({ sieger: b.sieger, zahler: b.zahler, blumensieg: b.art });
-        await this.zeige({ art: 'zieht', platz: dran }, this);
+        if (!gezogen) {
+          if (this.rest() <= TOT) return this.ende({ art: 'leer' });
+          await this.nimm(dran, hinten);
+          const b = this.blumensieg();
+          if (b) return this.gewinn({ sieger: b.sieger, zahler: b.zahler, blumensieg: b.art });
+          await this.zeige({ art: 'zieht', platz: dran }, this);
+        }
+        gezogen = false; letzter = this.rest() <= TOT;
         kannHu = istFertig(s.hand, s.offen.length);
       } else s.gezogen = null;
       const kongs = ziehen && !letzter ? this.eigeneKongs(dran) : [];

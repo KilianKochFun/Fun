@@ -8,6 +8,7 @@ import { CHARAKTERE, entscheide } from './gegner.js';
 import { daten, fach, kopf, mehrzahl, prozent, regeln, sichere, stein, steine, tischwahl, wahl, weit, wert, wertmarke, zaehleMit } from './app.js';
 import { helfer } from './trainer.js';
 import { abwurfgrund, rufgrund, rufrat, VON } from './aufgaben.js';
+import { aendere, packe } from './partien.js';
 
 const PAUSE = { ruhig: 1300, mittel: 650, schnell: 220 };
 const RUF = { folge: '吃', drilling: '碰', kong: '槓', ankong: '暗槓', hu: '胡' };
@@ -39,14 +40,15 @@ async function spiele(app, lehre = null) {
   const { punkte, ...stand } = lehre ? { punkte: [0, 0, 0, 0], geber: 0, serie: 0, runde: 0, nummer: 0 } : daten.stand;
   const hilfen = lehre ? { zaehler: false, gefahr: false, tempo: 'ruhig', tisch: 'ordentlich' } : daten;
   const leute = [null, ...(lehre ? ['xin', 'xin', 'xin'] : daten.gegner)].map((typ, k) => ({ typ, name: !typ ? 'Du' : lehre ? VON[k] : CHARAKTERE[typ].name, punkte: punkte[k] }));
-  let anfrage = null, antworte = null, gewaehlt = null, meldung = '', fehler = [], ergebnis = null, blase = null, hilfe = null;
+  let anfrage = null, antworte = null, gewaehlt = null, meldung = '', fehler = [], ergebnis = null, blase = null, hilfe = null, aufnahme = null;
   const offen = new Set();
 
   const partie = new Partie({
     spieler: leute, regeln: regeln(), stand,
-    frage: (p, a) => (p ? Promise.resolve(entscheide(p, a, partie)) : new Promise(ok => { anfrage = a; antworte = ok; gewaehlt = null; blase = null; male(); })),
+    frage: async (p, a) => { const x = p ? entscheide(p, a, partie) : await new Promise(ok => { anfrage = a; antworte = ok; gewaehlt = null; blase = null; male(); }); aufnahme.antworten.push(packe(x)); return x; },
     zeige: async e => {
       if (!app.isConnected) throw new Weg();
+      if (e.art === 'start') aufnahme.mauer = partie.mauer.slice();
       const wer = e.platz !== undefined ? spieler[e.platz].name : '';
       blase = null;
       if (e.art === 'abwurf') meldung = lehre && e.platz ? `${wer} wirft ${hanzi(e.stein)} ab.` : '';
@@ -63,7 +65,7 @@ async function spiele(app, lehre = null) {
 
   const spieler = partie.spieler;
 
-  const gib = a => { const f = antworte; if (!f) return; anfrage = antworte = null; gewaehlt = null; hilfe?.stopp(); hilfe = null; f(a); };
+  const gib = a => { const f = antworte; if (!f) return; aufnahme.zuege++; anfrage = antworte = null; gewaehlt = null; hilfe?.stopp(); hilfe = null; f(a); };
   const analyse = () => abwuerfe(spieler[0].hand, spieler[0].offen.length, partie.ungesehen(0));
   const unsichtbar = () => partie.ungesehen(0).reduce((a, b) => a + b, 0);
 
@@ -187,7 +189,7 @@ async function spiele(app, lehre = null) {
         ${e.geberTai && (e.sieger === e.geber || e.zahler === null || e.zahler === e.geber) ? `<tr><td><span class="wort" lang="zh-Hant">莊家<small>ㄓㄨㄤ ㄐㄧㄚ</small></span></td><td>Geber${e.serie ? `, ${e.serie}. Mal in Folge` : ''}${e.zahler === null && e.sieger !== e.geber ? ` (nur für ${spieler[e.geber].name})` : ''}</td><td>+${e.geberTai}</td></tr>` : ''}</tbody></table>`
         : `<p>Die Mauer ist leer. ${e.wartend.map((w, p) => (w ? spieler[p].name : '')).filter(Boolean).join(', ') || 'Niemand'} ${e.wartend.filter(Boolean).length > 1 ? 'haben' : 'hat'} gewartet.</p>`}
       <ul class="konto">${spieler.map((x, p) => `<li><span lang="zh-Hant">${x.name}</span><b class="${e.zahlungen[p] < 0 ? 'minus' : e.zahlungen[p] ? 'plus' : ''}">${e.zahlungen[p] > 0 ? '+' : ''}${e.zahlungen[p]}</b><small>${x.punkte}</small></li>`).join('')}</ul>
-      <div class="aktionen"><button type="button" class="haupt" data-tu="naechste">Nächste Runde</button><button type="button" data-tu="aufhoeren">Andere Gegner</button></div>
+      <div class="aktionen"><button type="button" class="haupt" data-tu="naechste">Nächste Runde</button><a class="knopf" href="#/partien/${aufnahme.id}">Züge auswerten</a><button type="button" data-tu="aufhoeren">Andere Gegner</button></div>
       ${l.length ? `<section><h2>Deine teuersten Abwürfe</h2><p class="leise">Hinter jedem Stein links die ${fach('schritte', 'Schritte')} bis zum Warten, rechts die ${fach('hilfreich', 'hilfreichen Steine')}.</p><ol class="fehler">${l.map(f => `<li><div class="reihe">${f.hand.map(i => stein(i, { klasse: i === f.x.stein ? 'falsch' : i === f.best.stein ? 'richtig' : '' })).join('')}</div>
         <p>${hanzi(f.x.stein)} ${wert(f.x, f.best)} statt ${hanzi(f.best.stein)} ${wert(f.best, f.best)}: ${f.schritt ? 'ein Schritt zurück' : `${f.x.summe} statt ${f.best.summe} hilfreiche Steine`}.${f.sicherer ? ' Dafür war es sicherer.' : ''}</p><button type="button" data-ansehen="${fehler.indexOf(f)}">Am Tisch ansehen</button></li>`).join('')}</ol></section>` : ''}`;
     scrollTo(0, 0);
@@ -222,10 +224,11 @@ async function spiele(app, lehre = null) {
 
   async function runde() {
     fehler = []; meldung = ''; ergebnis = null; partie.regeln = regeln();
+    aufnahme = { id: Date.now().toString(36), zeit: Date.now(), spieler: spieler.map(({ typ, punkte }) => ({ typ, punkte })), regeln: partie.regeln, stand: { geber: partie.geber, serie: partie.serie, runde: partie.runde, nummer: partie.nummer }, antworten: [], zuege: 0 };
     try { ergebnis = await partie.hand(); } catch (e) { if (e instanceof Weg) return; throw e; }
     if (!app.isConnected) return;
     if (lehre) lehre();
-    else { daten.stand = { punkte: spieler.map(s => s.punkte), geber: partie.geber, serie: partie.serie, runde: partie.runde, nummer: partie.nummer }; zaehleMit('spiel', ergebnis.sieger === 0); }
+    else { daten.stand = { punkte: spieler.map(s => s.punkte), geber: partie.geber, serie: partie.serie, runde: partie.runde, nummer: partie.nummer }; zaehleMit('spiel', ergebnis.sieger === 0); const { art, sieger, zahler, zahlungen } = ergebnis; aufnahme.ergebnis = { art, sieger, zahler, zahlungen }; aendere(x => { x.push(aufnahme); }); }
     endseite();
   }
   runde();
