@@ -5,7 +5,7 @@ import { ausLage } from './spiel.js';
 import { CHARAKTERE } from './gegner.js';
 import { risiko } from './risiko.js';
 import { kandidaten, mittel, vergleich } from './probe.js';
-import { mehrzahl, prozent, stein, steine, weit, fach } from './app.js';
+import { mehrzahl, prozent, stein, steine, weit, wert, fach } from './app.js';
 
 const ganz = p => (p > 0 && p < .005 ? 'unter 1\u00a0%' : `${Math.round(100 * p)}\u00a0%`);   // Ergebnisse der Durchgänge sind nicht genauer
 const punkte = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(Math.round(x))}`;
@@ -78,7 +78,7 @@ function gefahrgrund(u, i, r) {
 
 function warum(u, a, b, wa, wb) {   // a = Empfehlung, b = Vergleich
   const l = [];
-  if (b.schritte > a.schritte) l.push(`Ohne ${z(b.stein)} bist du einen Schritt weiter weg.`);
+  if (b.schritte > a.schritte) l.push(`Ohne ${z(b.stein)} bist du einen Schritt weiter weg (${b.schritte} statt ${a.schritte}).${b.summe > a.summe ? ` Dafür helfen dann zwar ${b.summe} statt ${a.summe} Steine, du brauchst aber auch einen passenden mehr.` : ''}`);
   else if (b.schritte < a.schritte) l.push(`Ohne ${z(b.stein)} wärst du schneller, aber das ist hier zu gefährlich.`);
   else if (Math.abs(a.summe - b.summe) <= Math.max(1, .06 * b.summe)) {
     l.push(a.summe === b.summe ? `Beide lassen dir gleich viele Steine offen: ${a.summe}.` : `Beide sind fast gleich schnell: ${a.summe} und ${b.summe} hilfreiche Steine.`);
@@ -104,7 +104,7 @@ function rechnung(u, x) {
   const danach = t => { const h = Int8Array.from(hand); h[t]++; if (x.schritte === 0) return 'gewonnen'; const y = abwuerfe(h, u.s.offen.length, Int8Array.from(u.rest, (n, i) => n - (i === t ? 1 : 0)))[0]; return y.schritte === 0 ? `du wartest auf ${aufzaehlung(y.steine.map(s => z(s.stein)))} (${y.summe})` : `${weit(y.schritte)}, ${y.summe} helfen`; };
   const n = u.unsichtbar, k = x.summe, eigen = i => u.s.hand[i];
   const t0 = x.steine[0], tabelle = `<table class="rechnung"><thead><tr><th>Kommt</th><th>4 − Hand − Tisch</th><th>Danach</th></tr></thead><tbody>${x.steine.map(t => `<tr><td>${stein(t.stein, { klasse: 'klein' })}</td><td>4 − ${eigen(t.stein)} − ${u.sicht[t.stein] - eigen(t.stein)} = <b>${t.n}</b></td><td>${danach(t.stein)}</td></tr>`).join('')}</tbody></table>`;
-  return `<h3>Ohne ${stein(x.stein, { klasse: 'klein' })} ${mehrzahl(k, 'hilfreicher Stein', 'hilfreiche Steine')}</h3>
+  return `<h3>Ohne ${stein(x.stein, { klasse: 'klein' })} ${weit(x.schritte)}, ${mehrzahl(k, 'hilfreicher Stein', 'hilfreiche Steine')}</h3>
     ${x.steine.length <= 8 ? tabelle : `<p class="helferreihe">${x.steine.map(t => `<span>${stein(t.stein, { klasse: 'klein' })}<sub>${t.n}</sub></span>`).join('')}</p><p>Je Sorte 4 − deine Hand − Tisch, bei ${z(t0.stein)} also 4 − ${eigen(t0.stein)} − ${u.sicht[t0.stein] - eigen(t0.stein)} = ${t0.n}.</p>`}
     <p>${k} von ${n} unsichtbaren Steinen: <b>${prozent(k / n)}</b> im nächsten Zug. In drei Zügen 1 − ${n - k}/${n} · ${n - k - 1}/${n - 1} · ${n - k - 2}/${n - 2} = <b>${prozent(chance(k, n, 3))}</b>.</p>`;
 }
@@ -125,7 +125,7 @@ export function erklaerung(u, wahl, werte, stand, offen) {
   return `<p class="warum">${warum(u, a, v, w(a.stein), w(v.stein))}</p>
     <div class="schritte">
     ${block('weit', '1. Wie weit bin ich?', weit(u.l[0].schritte), `<div class="bloecke">${bl.map(x => `<span class="block ${x.art}">${steine(x.steine)}</span>`).join('')}</div><p>${u.s.offen.length ? `${mehrzahl(u.s.offen.length, 'Satz liegt', 'Sätze liegen')} schon offen. ` : ''}Grün ist ein fertiger Satz, violett das Paar, grau etwas Angefangenes. Am Ende brauchst du sechs ${fach('block', 'Blöcke')}: fünf Sätze und ein Paar. ${urteilText}</p>`, offen)}
-    ${block('tempo', '2. Was hält am meisten offen?', paar.map(x => `${z(x.stein)} ${x.schritte > u.l[0].schritte ? 'Schritt zurück' : x.summe}`).join(' · '), paar.map(x => rechnung(u, x)).join(''), offen)}
+    ${block('tempo', '2. Was hält am meisten offen?', paar.map(x => `${z(x.stein)} ${wert(x)}`).join(' · '), paar.map(x => rechnung(u, x)).join(''), offen)}
     ${block('droht', '3. Wer wartet schon?', droht.map(d => `${wer(u, d.j)} ${prozent(d.w)}`).join(' · '), droht.map(d => { const n = d.s.offen.filter(o => o.art !== 'ankong').length; return `<p>${wer(u, d.j)}: ${n ? mehrzahl(n, 'Satz', 'Sätze') : 'nichts'} offen, ${mehrzahl(d.s.geworfen.length, 'Abwurf', 'Abwürfe')}. In solchen Lagen wartet einer in <b>${prozent(d.w)}</b> der Fälle.</p><p class="helferreihe">${d.s.geworfen.length ? `Seine Abwürfe: ${steine(d.s.geworfen, { klasse: 'klein' })}` : ''}</p>`; }).join('') + '<p class="leise">Ausgezählt in 44.867 Runden der Computergegner. Die ganze Tabelle steht unter <a href="#/denken">Denken</a>.</p>', offen)}
     ${block('gefahr', '4. Wie gefährlich ist der Stein?', paar.map(x => `${z(x.stein)} ${prozent(x.risiko.gesamt)}`).join(' · '), paar.map(x => `<h3>${stein(x.stein, { klasse: 'klein' })} zusammen ${prozent(x.risiko.gesamt)}</h3>${x.risiko.je.map(r => `<p>${wer(u, r.platz)}: ${prozent(r.wartet)} wartet × ${r.quote ? prozent(r.quote) : '0 %'} trifft = <b>${r.risiko ? prozent(r.risiko) : '0 %'}</b>. ${gefahrgrund(u, x.stein, r)}</p>`).join('')}`).join(''), offen)}
     ${block('probe', `5. Unterm Strich`, werte?.[0]?.punkte.length >= 60 ? `${stand.n}-mal zu Ende gespielt${stand.fertig ? '' : ' …'}` : 'rechnet …', tabelle, offen)}</div>`;

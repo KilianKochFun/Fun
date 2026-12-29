@@ -26,6 +26,9 @@ export const steine = (l, o) => l.map(i => stein(i, o)).join('');
 export const prozent = p => p < .001 ? 'unter 0,1\u00a0%' : `${p < .1 ? (100 * p).toFixed(1).replace('.', ',') : Math.round(100 * p)}\u00a0%`;
 export const mehrzahl = (n, ein, viele) => `${n} ${n === 1 ? ein : viele}`;
 export const weit = (s, lang) => (s < 0 ? 'fertig' : s === 0 ? (lang ? `du ${fach('warten', 'wartest')}` : 'wartet (聽牌)') : lang ? `noch ${s} ${fach('schritte', s === 1 ? 'Schritt' : 'Schritte')}, bis du ${fach('warten', 'wartest')}` : `noch ${mehrzahl(s, 'Schritt', 'Schritte')}`);
+// Wert eines Abwurfs, immer beide Zahlen: Schritte bis zum Warten, hilfreiche Steine
+export const wert = x => `${x.schritte},\u00a0${x.summe}`;
+export const wertmarke = (x, best) => `<sub class="${x.schritte === best.schritte ? 'vorn' : ''}${x.summe > 99 ? ' lang' : ''}" aria-label="${weit(x.schritte)}, ${x.summe} helfen">${wert(x)}</sub>`;
 // Fachwort zum Antippen. Nicht in Knöpfe setzen.
 export const fach = (id, text) => `<span class="fach" role="button" tabindex="0" data-fach="${id}">${text}</span>`;
 export const kopf = (titel, rechts = '', zurueck = '#/') => `<header class="kopf"><a class="zurueck" href="${zurueck}" aria-label="Zurück">←</a><h1>${titel}</h1>${rechts}</header>`;

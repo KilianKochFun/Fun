@@ -38,3 +38,13 @@ test('schnell genug für die Gegner', () => {
   const t = performance.now(); for (let n = 0; n < 60; n++) abwuerfe(zaehle(mische(alleSteine(false), zufall).slice(0, 17)));
   const ms = (performance.now() - t) / 60; assert.ok(ms < 60, `${ms.toFixed(1)} ms je Hand`); console.log(`Abwurf-Analyse: ${ms.toFixed(1)} ms`);
 });
+
+// Die Texte sagen „ein Schritt zurück“: mehr als einen kostet ein Abwurf nie
+test('Ein Abwurf ist höchstens einen Schritt schlechter als der beste', () => {
+  for (let n = 0; n < 300; n++) {
+    const berg = Array.from({ length: 136 }, (_, i) => i % 34), c = new Int8Array(34);
+    for (let k = 0; k < 17; k++) c[berg.splice(Math.floor(Math.random() * berg.length), 1)[0]]++;
+    const l = abwuerfe(c, 0);
+    for (const x of l) assert.ok(x.schritte - l[0].schritte <= 1);
+  }
+});

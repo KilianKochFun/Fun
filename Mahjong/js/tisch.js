@@ -5,7 +5,7 @@ import { brett } from './brett.js';
 import { erklaerung, kandidaten, pruefe, rechne } from './erklaere.js';
 import { risiko } from './risiko.js';
 import { CHARAKTERE, entscheide } from './gegner.js';
-import { daten, fach, kopf, mehrzahl, prozent, regeln, sichere, stein, steine, tischwahl, wahl, weit, zaehleMit } from './app.js';
+import { daten, fach, kopf, mehrzahl, prozent, regeln, sichere, stein, steine, tischwahl, wahl, weit, wert, wertmarke, zaehleMit } from './app.js';
 import { helfer } from './trainer.js';
 import { abwurfgrund, rufgrund, rufrat, VON } from './aufgaben.js';
 
@@ -79,7 +79,7 @@ async function spiele(app, lehre = null) {
     if (neu !== null) c[neu]--;
     const eins = (i, klasse = '') => {
       const x = l?.find(a => a.stein === i);
-      const marke = (hilfen.zaehler && x ? `<sub>${x.schritte === l[0].schritte ? x.summe : '·'}</sub>` : '') + (hilfen.gefahr && gef ? `<i class="punkt ${punktfarbe(gef.get(i))}"></i>` : '');
+      const marke = (hilfen.zaehler && x ? wertmarke(x, l[0]) : '') + (hilfen.gefahr && gef ? `<i class="punkt ${punktfarbe(gef.get(i))}"></i>` : '');
       return `<span class="platz ${klasse}">${stein(i, { knopf: true, klasse: gewaehlt === i ? 'gewaehlt' : lehre && amZug && !anfrage.kannHu && l[0].stein === i ? 'rat' : '', attr: amZug ? '' : 'disabled' })}${marke}</span>`;
     };
     return `<div class="hand ${amZug ? 'aktiv' : ''}">${liste(c).map(i => eins(i)).join('')}${neu !== null ? eins(neu, 'neu') : ''}</div>`;
@@ -93,7 +93,7 @@ async function spiele(app, lehre = null) {
     if (lehre) return rat(l);
     const s = spieler[0], offen = s.offen.length;
     if (anfrage?.art === 'zug') {
-      if (gewaehlt === null) return daten.zaehler ? `<p>${weit(l[0].schritte, true)}. Die Zahl unter jedem Stein sagt, wie viele ${fach('hilfreich', 'hilfreiche Steine')} es nach dem Abwurf noch gibt. Ein Punkt heißt: Damit gehst du einen Schritt zurück.</p>` : '<p>Du bist dran. Stein antippen.</p>';
+      if (gewaehlt === null) return daten.zaehler ? `<p>${weit(l[0].schritte, true)}. Unter jedem Stein steht, was nach dem Abwurf gilt: erst die ${fach('schritte', 'Schritte')} bis zum Warten, dann wie viele ${fach('hilfreich', 'hilfreiche Steine')} es noch gibt. Weniger Schritte gehen vor. Die zweite Zahl vergleichst du nur bei gleich vielen Schritten.</p>` : '<p>Du bist dran. Stein antippen.</p>';
       const x = l.find(a => a.stein === gewaehlt), schlechter = x.schritte > l[0].schritte;
       return `<p>${daten.zaehler ? `Ohne ${hanzi(gewaehlt)}: ${weit(x.schritte, true)}${schlechter ? ', <em>ein Schritt zurück</em>' : ''}. ${x.summe ? `${mehrzahl(x.summe, 'Stein hilft', 'Steine helfen')}, ${prozent(x.p1)} im nächsten Zug, ${prozent(x.p3)} in drei.` : totOhne(gewaehlt)}` : `Ohne ${hanzi(gewaehlt)}?`}${daten.gefahr ? ` Gefahr etwa ${prozent(gef.get(gewaehlt))}.` : ''}</p>${daten.zaehler ? helfer(x.steine) : ''}`;
     }
@@ -188,8 +188,8 @@ async function spiele(app, lehre = null) {
         : `<p>Die Mauer ist leer. ${e.wartend.map((w, p) => (w ? spieler[p].name : '')).filter(Boolean).join(', ') || 'Niemand'} ${e.wartend.filter(Boolean).length > 1 ? 'haben' : 'hat'} gewartet.</p>`}
       <ul class="konto">${spieler.map((x, p) => `<li><span lang="zh-Hant">${x.name}</span><b class="${e.zahlungen[p] < 0 ? 'minus' : e.zahlungen[p] ? 'plus' : ''}">${e.zahlungen[p] > 0 ? '+' : ''}${e.zahlungen[p]}</b><small>${x.punkte}</small></li>`).join('')}</ul>
       <div class="aktionen"><button type="button" class="haupt" data-tu="naechste">Nächste Runde</button><button type="button" data-tu="aufhoeren">Andere Gegner</button></div>
-      ${l.length ? `<section><h2>Deine teuersten Abwürfe</h2><ol class="fehler">${l.map(f => `<li><div class="reihe">${f.hand.map(i => stein(i, { klasse: i === f.x.stein ? 'falsch' : i === f.best.stein ? 'richtig' : '' })).join('')}</div>
-        <p>${hanzi(f.x.stein)} statt ${hanzi(f.best.stein)}: ${f.schritt ? 'ein Schritt zurück' : `${f.x.summe} statt ${f.best.summe} hilfreiche Steine`}.${f.sicherer ? ' Dafür war es sicherer.' : ''}</p><button type="button" data-ansehen="${fehler.indexOf(f)}">Am Tisch ansehen</button></li>`).join('')}</ol></section>` : ''}`;
+      ${l.length ? `<section><h2>Deine teuersten Abwürfe</h2><p class="leise">In Klammern: ${fach('schritte', 'Schritte')} bis zum Warten, ${fach('hilfreich', 'hilfreiche Steine')}.</p><ol class="fehler">${l.map(f => `<li><div class="reihe">${f.hand.map(i => stein(i, { klasse: i === f.x.stein ? 'falsch' : i === f.best.stein ? 'richtig' : '' })).join('')}</div>
+        <p>${hanzi(f.x.stein)} (${wert(f.x)}) statt ${hanzi(f.best.stein)} (${wert(f.best)}): ${f.schritt ? 'ein Schritt zurück' : `${f.x.summe} statt ${f.best.summe} hilfreiche Steine`}.${f.sicherer ? ' Dafür war es sicherer.' : ''}</p><button type="button" data-ansehen="${fehler.indexOf(f)}">Am Tisch ansehen</button></li>`).join('')}</ol></section>` : ''}`;
     scrollTo(0, 0);
   }
 

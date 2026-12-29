@@ -103,9 +103,9 @@ function lektion(app, n) {
     drei: a => `<p>${a.grund}</p>`,
     warten: a => `<p>${a.richtig.length === 1 ? 'Nur eine Sorte macht' : `${a.richtig.length} Sorten machen`} die Hand fertig. ${mehrzahl(a.anzahl, 'solcher Stein ist', 'solche Steine sind')} noch im Spiel.</p><ol class="deutung">${a.richtig.map(i => { const c = zaehle(a.hand); c[i]++; return `<li>${stein(i, { klasse: 'klein' })}${blockreihe(bloecke(c, a.offen))}</li>`; }).join('')}</ol>`,
     abwurf: a => { const c = zaehle(a.hand), x = antwort[0], best = a.liste[0], ich = a.liste.find(y => y.stein === x), nimm = a.gut ? ich : best, auch = a.richtig.filter(i => i !== nimm.stein);
-      return `${a.gut ? '' : `<p>${rolle(c, a.offen, x)} ${ich.schritte > best.schritte ? `Ohne ihn bist du einen ${fach('schritte', 'Schritt')} weiter weg.` : `Ohne ihn helfen dir nur ${ich.summe} statt ${best.summe} Steine.`}</p>`}
+      return `${a.gut ? '' : `<p>${rolle(c, a.offen, x)} ${ich.schritte > best.schritte ? `Ohne ihn bist du einen ${fach('schritte', 'Schritt')} weiter weg (${ich.schritte} statt ${best.schritte}).` : `Ohne ihn helfen dir nur ${ich.summe} statt ${best.summe} Steine.`}</p>`}
         <p>${a.gut ? '' : 'Besser: '}${abwurfgrund(c, a.offen, nimm.stein)}${auch.length ? ` Genauso gut: ${auch.map(hanzi).join(', ')}.` : ''}</p>
-        <p>${fach('hilfreich', 'Hilfreiche Steine')} danach: <b>${nimm.summe}</b>${nimm.steine.length > 8 ? `, verteilt auf ${nimm.steine.length} Sorten` : ''}</p>${nimm.steine.length > 8 ? '' : helfer(nimm.steine)}`; },
+        <p>Danach ${nimm.schritte ? `fehl${nimm.schritte === 1 ? 't' : 'en'} noch <b>${nimm.schritte}</b> ${fach('schritte', nimm.schritte === 1 ? 'Schritt' : 'Schritte')}` : `${fach('warten', 'wartest')} du`}, ${fach('hilfreich', 'hilfreiche Steine')}: <b>${nimm.summe}</b>${nimm.steine.length > 8 ? `, verteilt auf ${nimm.steine.length} Sorten` : ''}</p>${nimm.steine.length > 8 ? '' : helfer(nimm.steine)}`; },
     ruf: a => `<p>${a.grund}</p>${a.rat.wahl ? rufvergleich(a.rat) : ''}${a.richtig[0] === 'weiter' ? '' : blockreihe(rufbild(a))}`,
   };
   // Beide Möglichkeiten nebeneinander: Schritte und welche Steine helfen, die kleine Zahl sagt wie viele es davon noch gibt

@@ -8,6 +8,7 @@ Statische Seite ohne Framework, live unter https://kiliankochfun.github.io/Fun/M
 - `js/erklaere.js` Begründung zu einem Abwurf, jede Zahl wird aus der Lage berechnet · `js/brett.js` Tisch von oben (geordnet oder durcheinander)
 - `js/einstieg.js` sieben Lektionen für Anfänger, Aufgaben dazu in `js/aufgaben.js` (ohne Oberfläche, im Test nachgerechnet), Lektion 7 ist `zeigeGefuehrt` in `js/tisch.js`
 - Richtig oder falsch in den Übungen „Abwerfen“ und „Rufen“: erst weniger Schritte, bei gleich vielen mindestens `VORSPRUNG` (1,5) mal so viele hilfreiche Steine. Knappere Fälle werden nicht gestellt. Regel in `rufrat`, der Test rechnet sie mit einer eigenen Formel nach
+- Wert eines Abwurfs: immer beide Zahlen „Schritte, hilfreiche Steine“ (`wert`, `wertmarke` in `js/app.js`), nie durch Punkt oder Strich ersetzen (Kilian, 29.12.2026). Ein schlechterer Abwurf kostet immer genau einen Schritt, hat dann aber meist mehr hilfreiche Steine, darum steht der Vorrang der Schritte dabei.
 - `js/woerter.js` Fachwörter. `fach('id', 'Text')` macht ein Wort antippbar, nicht in Knöpfe setzen
 - `js/app.js` Start und Bausteine · `js/tisch.js` Spieltisch · `js/trainer.js` Abwerfen, Warten · `js/seiten.js`, `js/formen.js` Regeln, Denken, Stellungen
 - Neue Stellung: Zeile in `js/formen.js`. Der Test rechnet nach, ob sie wirklich auf das wartet, was dasteht.

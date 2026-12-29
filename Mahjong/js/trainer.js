@@ -2,7 +2,7 @@ import { liste, zaehle, hanzi } from './steine.js';
 import { bloecke, hilfreich, wartet, chance } from './hand.js';
 import { brett } from './brett.js';
 import { erklaerung, holeLage, kandidaten, pruefe, rechne, urteil } from './erklaere.js';
-import { daten, kopf, mehrzahl, prozent, regeln, sichere, stein, steine, tischwahl, wahl as wahlknoepfe, zaehleMit } from './app.js';
+import { daten, kopf, mehrzahl, prozent, regeln, sichere, stein, steine, tischwahl, wahl as wahlknoepfe, wertmarke, fach, zaehleMit } from './app.js';
 
 const blockzeile = (c, offen = 0) => `<div class="bloecke">${bloecke(c, offen).map(b => `<span class="block ${b.art}">${steine(b.steine)}</span>`).join('')}</div>`;
 export const helfer = l => `<span class="helfer">${l.filter(x => x.n).map(x => `<span>${stein(x.stein)}<sub>${x.n}</sub></span>`).join('')}</span>`;
@@ -37,10 +37,11 @@ export function zeigeAbwurf(app) {
     if (!lage) { app.innerHTML = `${oben}<p class="frage">Runde wird gespielt …</p>`; return; }
     const s = u.s, c = Int8Array.from(s.hand), fertig = wahl !== null, x = fertig ? urteil(u, werte, wahl, stand) : null, best = x?.best;
     if (s.gezogen !== null) c[s.gezogen]--;
-    const eins = (i, k = '') => stein(i, { knopf: true, klasse: `${k} ${fertig ? (i === best ? 'richtig' : i === wahl ? (x && x.art !== 'gut' ? 'falsch' : 'gewaehlt') : '') : ''}`, attr: fertig ? 'disabled' : '' });
+    const eins = (i, k = '') => { const knopf = stein(i, { knopf: true, klasse: `${fertig ? '' : k} ${fertig ? (i === best ? 'richtig' : i === wahl ? (x && x.art !== 'gut' ? 'falsch' : 'gewaehlt') : '') : ''}`, attr: fertig ? 'disabled' : '' });
+      return fertig ? `<span class="platz ${k}">${knopf}${wertmarke(u.von(i), u.l[0])}</span>` : knopf; };
     app.innerHTML = `${oben}${brett(u.p, { dran: 0, warnung: fertig })}
       <div class="hand">${liste(c).map(i => eins(i)).join('')}${s.gezogen !== null ? eins(s.gezogen, 'neu') : ''}</div>
-      ${fertig ? `<p class="urteil ${x?.art || ''}" role="status">${x ? x.text : `Ich spiele die Lage gerade durch … ${stand.n || ''}`}</p><div class="aktionen"><button type="button" class="haupt" data-tu="neu">Nächste Lage</button></div>${erklaerung(u, wahl, werte, stand, offen)}`
+      ${fertig ? `<p class="leise">Unter jedem Stein, was nach dem Abwurf gilt: ${fach('schritte', 'Schritte')} bis zum Warten, ${fach('hilfreich', 'hilfreiche Steine')}.</p><p class="urteil ${x?.art || ''}" role="status">${x ? x.text : `Ich spiele die Lage gerade durch … ${stand.n || ''}`}</p><div class="aktionen"><button type="button" class="haupt" data-tu="neu">Nächste Lage</button></div>${erklaerung(u, wahl, werte, stand, offen)}`
         : `<p class="frage">${s.gezogen !== null ? `Du hast ${stein(s.gezogen, { klasse: 'klein' })} gezogen.` : 'Du hast gerufen.'} Was wirfst du ab?</p>`}
       <div class="hilfen">${tischwahl()}</div>`;
   };
