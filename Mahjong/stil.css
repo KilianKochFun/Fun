@@ -150,3 +150,4 @@ button.klein, .knopf.klein { min-height: 40px; padding: 6px 13px; border-radius:
 /* Anmelden und Konto: schmale Spalte in der Mitte */
 #app.konto { width: min(100% - 28px, 440px); } #app.konto .kasten { padding: 20px; border-radius: 22px; } #app.konto > .leise { text-align: center; margin-top: 14px; text-wrap: balance; } .formular .haupt { margin-top: 4px; min-height: 50px; }
 @media (min-width: 720px) { #app.konto { padding-top: max(24px, 14svh); } #app.konto .kopf { position: relative; justify-content: center; margin-bottom: 22px; } #app.konto .kopf h1 { flex: none; } #app.konto .zurueck { position: absolute; left: 0; } #app.konto .kasten { padding: 28px; } }
+.rechnungen p { display: grid; gap: 1px; border-top: 1.5px solid var(--rand); padding: 7px 0 8px; margin: 0; font-variant-numeric: tabular-nums; }

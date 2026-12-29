@@ -89,17 +89,18 @@ export const abstand = (a, b) => (a.punkte ? vergleich(a.punkte, b.punkte) : { d
 const kurz = x => Math.round(10 * x) / 10;
 export const verdichte = l => l.map(({ punkte, ...w }) => ({ ...w, gewinn: Math.round(w.gewinn), n: punkte.length, schnitt: kurz(mittel(punkte)), gegen: Object.fromEntries(l.map(y => { const v = vergleich(punkte, y.punkte); return [y.id, [kurz(v.d), kurz(v.fehler)]]; })) }));
 
-// Ab wann ist ein Unterschied echt? Knappere Abstände gelten als gleich gut.
-export const SICHER = 2.5;
+// Ab wann ist ein Unterschied echt? Darunter kann er Zufall sein, das steht dann auch so da.
+export const SICHER = 3;
 export const gleichauf = v => v.d < SICHER * v.fehler || v.d < 3;
-// Das Beste und wie weit die Wahl davon weg ist. lieber: gilt bei Gleichstand (der schnellste Abwurf, oder nicht rufen).
+// Das Beste und wie weit die Wahl davon weg ist. Das Beste ist immer die Zeile mit den meisten Punkten, sonst widerspricht das Urteil der Tabelle.
+// Nur ohne Wahl (Rat im Spiel) gilt bei Gleichstand lieber, der schnellste Abwurf. rueck: Rückstand, der noch Zufall sein kann.
 export function bewertung(werte, wahl, lieber) {
   const l = (werte || []).filter(w => anzahl(w) >= 60); if (!l.length) return null;
-  const top = l.reduce((a, b) => (schnitt(b) > schnitt(a) ? b : a)), gern = l.find(w => w.id === lieber), best = gern && gern !== top && gleichauf(abstand(top, gern)) ? gern : top;
-  const w = l.find(x => x.id === wahl); if (!w) return { best, art: null };
-  if (w === best) return { best, art: 'gut', d: 0 };
+  const top = l.reduce((a, b) => (schnitt(b) > schnitt(a) ? b : a)), gern = l.find(w => w.id === lieber), w = l.find(x => x.id === wahl);
+  if (!w) return { best: gern && gern !== top && gleichauf(abstand(top, gern)) ? gern : top, art: null };
+  const best = schnitt(w) === schnitt(top) ? w : top; if (w === best) return { best, art: 'gut', d: 0, rueck: 0 };
   const v = abstand(best, w);
-  return gleichauf(v) ? { best, art: 'gut', d: 0 } : { best, art: v.d < 12 ? 'mittel' : 'schlecht', d: v.d };
+  return gleichauf(v) ? { best, art: 'gut', d: 0, rueck: v.d } : { best, art: v.d < 12 ? 'mittel' : 'schlecht', d: v.d };
 }
 
 // Welche Abwürfe sind einen Vergleich wert? Die schnellsten und der sicherste.

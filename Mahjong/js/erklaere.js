@@ -5,7 +5,7 @@ import { ausLage } from './spiel.js';
 import { CHARAKTERE } from './gegner.js';
 import { risiko } from './risiko.js';
 import { abstand, anzahl, bewertung, gleichauf, kandidaten, schnitt } from './probe.js';
-import { mehrzahl, prozent, stein, steine, weit, wert, fach } from './app.js';
+import { mehrzahl, prozent, regeln, stein, steine, weit, wert, fach } from './app.js';
 
 const ganz = p => (p > 0 && p < .005 ? 'unter 1\u00a0%' : `${Math.round(100 * p)}\u00a0%`);   // Ergebnisse der Durchgänge sind nicht genauer
 const punkte = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(Math.round(x))}`;
@@ -30,10 +30,10 @@ export function pruefe(lage) {
 export { kandidaten };
 
 // Bester Abwurf nach den Durchgängen. Liegt der schnellste praktisch gleichauf, gilt er.
-export function bester(u, werte) {
-  return bewertung(werte, null, u.l[0].stein)?.best || null;
+export function bester(u, werte, wahl = null) {
+  return bewertung(werte, wahl, u.l[0].stein)?.best || null;
 }
-export const urteilstext = (x, wahl, name) => (x.best.id === wahl ? 'Beste Wahl.' : x.art === 'gut' ? `Praktisch gleich gut wie ${name.replace('Nicht rufen', 'nicht rufen')}.` : `${name} ist besser, im Schnitt um ${Math.round(x.d)} Punkte je Runde.`);
+export const urteilstext = (x, wahl, name) => (x.best.id === wahl ? 'Beste Wahl.' : x.art === 'gut' ? (x.rueck < 3 ? `Praktisch gleich gut wie ${name.replace('Nicht rufen', 'nicht rufen')}.` : `Gut. ${name} liegt ${Math.round(x.rueck)} Punkte vorn, das kann aber Zufall sein.`) : `${name} ist besser, im Schnitt um ${Math.round(x.d)} Punkte je Runde.`);
 export function urteil(u, werte, wahl, stand) {
   const x = stand.fertig && bewertung(werte, wahl, u.l[0].stein); if (!x || !x.art) return null;
   return { art: x.art, best: x.best.stein, text: urteilstext(x, wahl, z(x.best.stein)) };
@@ -87,9 +87,18 @@ function warum(u, a, b, wa, wb) {   // a = Empfehlung, b = Vergleich
   else if (Math.abs(d) >= .006) l.push(`${z(r.stein)} ist gefährlicher (${prozent(r.risiko.gesamt)} statt ${prozent((d > 0 ? a : b).risiko.gesamt)}), vor allem wegen ${wer(u, g.platz)}.`);
   else if (Math.max(a.risiko.gesamt, b.risiko.gesamt) < .01) l.push('Gefährlich ist hier beides kaum.');
   if (wa && wb) { const q = (w, f) => ganz(w[f] / anzahl(w)); l.push(`Zu Ende gespielt gewinnst du mit ${z(a.stein)} ${q(wa, 'sieg')} der Runden und zahlst in ${q(wa, 'zahlt')}, mit ${z(b.stein)} ${q(wb, 'sieg')} und ${q(wb, 'zahlt')}.`);
-    if (gleichauf(abstand(wa, wb))) l.push('Unterm Strich ist das praktisch gleich gut.');
+    if (gleichauf(abstand(wa, wb))) l.push(Math.abs(schnitt(wa) - schnitt(wb)) < 3 ? 'Unterm Strich ist das praktisch gleich gut.' : `Unterm Strich sind das ${Math.round(Math.abs(schnitt(wa) - schnitt(wb)))} Punkte Unterschied, das kann aber noch Zufall sein.`);
     const g = w => (w.sieg >= 30 ? w.gewinn / w.sieg : 0); if (g(wa) && g(wb) && g(wa) - g(wb) >= 25) l.push(`Dafür sind deine Gewinne größer: im Schnitt ${Math.round(g(wa))} statt ${Math.round(g(wb))} Punkte.`); }
   return l.join(' ');
+}
+
+// Woher die Punkte kommen, für höchstens zwei Möglichkeiten vorgerechnet. Gerundet so, dass die Zeile aufgeht.
+export function punkterechnung(l, nenne, r) {
+  const x = l.filter(Boolean).map(w => { const n = anzahl(w), plus = Math.round(w.gewinn / n), summe = Math.round(schnitt(w)); return { w, n, plus, summe, minus: summe - plus }; });
+  return `<h3>So entstehen die Punkte</h3><p>Wer gewinnt, bekommt ${r.grund} Punkte plus ${r.jeTai} je ${fach('tai', 'Tai')}. Hat jemand den Stein abgeworfen, zahlt nur er. Selbst gezogen zahlen alle drei.</p>
+    <div class="rechnungen">${x.map(({ w, n, plus, summe, minus }) => `<p><b>${nenne(w.id)}</b> <span>${(100 * w.sieg / n).toFixed(1).replace('.', ',')}\u00a0% Gewinne × ${w.sieg ? Math.round(w.gewinn / w.sieg) : 0} Punkte = ${punkte(plus)}</span> <span>andere gewinnen, du zahlst: ${punkte(minus)}</span> <span>zusammen <b>${punkte(summe)}</b></span></p>`).join('')}</div>
+    ${x.length === 2 ? `<p>Unterschied: ${punkte(x[0].summe)} gegen ${punkte(x[1].summe)}, also rund <b>${Math.round(Math.abs(schnitt(x[0].w) - schnitt(x[1].w)))} Punkte</b> je Runde. Das ist ein Durchschnitt, keine feste Strafe in dieser einen Runde.</p>` : ''}
+    <p class="leise">„Zahlt“ in der Tabelle zählt nur, wie oft du selbst den Gewinnstein abwirfst. Zieht ein anderer ihn selbst, zahlst du auch, das steckt in den Punkten.</p>`;
 }
 
 const block = (id, frage, kurz, inhalt, offen) => `<details class="schritt" data-id="${id}"${offen.has(id) ? ' open' : ''}><summary><b>${frage}</b><span>${kurz}</span></summary><div>${inhalt}</div></details>`;
@@ -105,8 +114,8 @@ function rechnung(u, x) {
 }
 
 // wahl: der eigene Abwurf (oder null im Spiel). offen: welche Abschnitte aufgeklappt sind.
-export function erklaerung(u, wahl, werte, stand, offen) {
-  const b = bester(u, werte), hatWahl = wahl !== null && wahl !== undefined;
+export function erklaerung(u, wahl, werte, stand, offen, hausregeln = regeln()) {
+  const hatWahl = wahl !== null && wahl !== undefined, b = bester(u, werte, hatWahl ? wahl : null);
   const a = u.von(b ? b.stein : u.l[0].stein);
   const zweiter = werte && b ? [...werte].filter(w => w !== b).sort((x, y) => schnitt(y) - schnitt(x))[0]?.stein : u.l[1]?.stein;
   const v = u.von(hatWahl && wahl !== a.stein ? wahl : zweiter ?? u.l[0].stein), w = i => werte?.find(x => x.stein === i && anzahl(x) >= 60);
@@ -115,6 +124,7 @@ export function erklaerung(u, wahl, werte, stand, offen) {
   const droht = [1, 2, 3].map(j => ({ j, s: u.p.spieler[j], w: u.l[0].risiko.je.find(x => x.platz === j).wartet })).sort((x, y) => y.w - x.w);
   const paar = [a, v].filter((x, k, l) => l.indexOf(x) === k);
   const tabelle = werte?.length && anzahl(werte[0]) >= 60 ? `<table class="probe"><thead><tr><th></th><th>gewinnt</th><th>zahlt</th><th>Punkte</th></tr></thead><tbody>${[...werte].sort((x, y) => schnitt(y) - schnitt(x)).map(x => { const n = anzahl(x); return `<tr class="${x.stein === wahl ? 'deine' : ''}"><td>${stein(x.stein, { klasse: 'klein' })}${x.stein === wahl ? ' <small>du</small>' : ''}</td><td>${ganz(x.sieg / n)}</td><td>${ganz(x.zahlt / n)}</td><td><b>${punkte(schnitt(x))}</b></td></tr>`; }).join('')}</tbody></table>
+    ${punkterechnung(paar.map(x => w(x.stein)), z, hausregeln)}
     <p>Und wer nimmt deinen Abwurf? ${paar.map(x => { const y = w(x.stein); if (!y) return ''; const n = anzahl(y); return `${z(x.stein)}: 吃 ${ganz(y.folge / n)}, 碰 ${ganz((y.drilling + y.kong) / n)}, 胡 ${ganz(y.sofort / n)}.`; }).join(' ')}</p>
     <p class="leise">Die unsichtbaren Steine werden jedes Mal neu verteilt, passend zu Auslagen und Abwürfen. Für dich spielt danach das Profi-Programm weiter. Menschen spielen anders, ein Unterschied unter 3 Punkten sagt nichts.</p>` : '<p>Wird gerade gerechnet …</p>';
   return `<p class="warum">${warum(u, a, v, w(a.stein), w(v.stein))}</p>

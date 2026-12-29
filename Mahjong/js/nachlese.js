@@ -5,9 +5,9 @@ import { ausLage } from './spiel.js';
 import { brett } from './brett.js';
 import { CHARAKTERE } from './gegner.js';
 import { abstand, anzahl, gleichauf, schnitt } from './probe.js';
-import { erklaerung, pruefe, urteilstext } from './erklaere.js';
+import { erklaerung, pruefe, punkterechnung, urteilstext } from './erklaere.js';
 import { rufgrund, rufrat } from './aufgaben.js';
-import { bilanz, nachspielen } from './partien.js';
+import { bilanz, erneuert, nachspielen } from './partien.js';
 import { aendere, alle, hole, istPartien } from './speicher.js';
 import { konto } from './konto.js';
 import { daten, fach, kopf, sichere, stein, tischwahl, wert, wertmarke } from './app.js';
@@ -38,6 +38,9 @@ async function runde(app, id) {
   if (!app.isConnected) return;
   if (!nach || !nach.momente.length) { app.innerHTML = `${kopf('Partie', '', '#/partien')}<p>${r ? 'Diese Runde lässt sich nicht mehr nachspielen.' : 'Diese Runde ist nicht mehr gespeichert.'}</p>`; return; }
   const { momente } = nach, urteile = r.urteile ||= {}, stand = {}, offen = new Set(), pruefungen = new Map(); let i = 0;
+  // Früher gespeicherte Urteile an die heutige Regel anpassen
+  const vorher = JSON.stringify(urteile); for (const m of momente) if (urteile[m.nr]) { const x = erneuert(urteile[m.nr], m.id); if (x) urteile[m.nr] = x; else delete urteile[m.nr]; }
+  if (JSON.stringify(urteile) !== vorher) aendere(l => { const y = l.find(z => z.id === id); if (y) { y.urteile = urteile; y.geaendert = Date.now(); } });
   const u = m => { if (!pruefungen.has(m.nr)) pruefungen.set(m.nr, pruefe(m.lage)); return pruefungen.get(m.nr); };
 
   // ---------- Bewerten im Hintergrund, der angezeigte Zug zuerst ----------
@@ -65,7 +68,7 @@ async function runde(app, id) {
   const leisteninhalt = () => { const b = bilanz(r), schlimm = Math.max(0, ...Object.values(urteile).map(x => x.d));
     return `<p class="bilanz">${b.n < momente.length ? `Bewertet: ${b.n} von ${momente.length} Zügen${b.n ? ` (${satzbilanz(b)})` : ''}.` : `<b>${b.gut} von ${b.n} Zügen gut</b>${b.mittel || b.schlecht ? `, ${[b.mittel && `${b.mittel} etwas schwächer`, b.schlecht && `${b.schlecht} klar schlechter`].filter(Boolean).join(', ')}` : ''}.`}${b.d ? ` Liegen gelassen: etwa ${b.d} Punkte.` : ''}</p>
       <div class="zuege">${momente.map(m => { const x = urteile[m.nr]; return `<button type="button" class="${x?.art || ''}" data-zug="${m.nr}" aria-current="${m.nr === i}" aria-label="Zug ${m.nr + 1}: ${beschreibe(m)}${x ? `, ${x.art === 'gut' ? 'gut' : `${x.d} Punkte schlechter`}` : ''}">${zeichen(m)}<small>${marke(x)}</small></button>`; }).join('')}</div>
-      <p class="leise">✓ ist gut, eine Minuszahl sagt, wie viele Punkte der Zug im Schnitt kostet.${momente.some(m => m.antwort.art === 'weiter') ? ` ${zh('過')} heißt: nicht gerufen.` : ''}</p>
+      <p class="leise">✓ ist gut, eine Minuszahl sagt, wie viele Punkte der Zug im Schnitt gegenüber dem besten kostet. Die Rechnung steht bei jedem Zug unten.${momente.some(m => m.antwort.art === 'weiter') ? ` ${zh('過')} heißt: nicht gerufen.` : ''}</p>
       ${schlimm ? `<button type="button" class="klein" data-tu="schlimm">Zum teuersten Zug</button>` : ''}`; };
   const leiste = () => { const x = app.querySelector('.leiste'); if (x) x.innerHTML = leisteninhalt(); };
   const wer = p => (p ? `<span class="kopfbild" data-typ="${r.spieler[p].typ}" lang="zh-Hant">${CHARAKTERE[r.spieler[p].typ].name[1]}</span>` : '<span class="kopfbild">Du</span>');
@@ -85,12 +88,13 @@ async function runde(app, id) {
     const l = [...x.werte].sort((a, b) => schnitt(b) - schnitt(a)), w = new Map(l.map(y => [y.id, danach(m, y.id)])), best = [...w.values()].filter(y => y.schritte >= 0).reduce((a, b) => (b.schritte < a.schritte ? b : a), { schritte: 99 });
     const p = (y, f) => { const q = y[f] / anzahl(y); return q > 0 && q < .005 ? 'unter 1 %' : `${Math.round(100 * q)} %`; };
     return `<table class="probe"><thead><tr><th></th><th>danach</th><th>gewinnt</th><th>zahlt</th><th>Punkte</th></tr></thead><tbody>${l.map(y => `<tr class="${y.id === m.id ? 'deine' : ''}"><td>${nenne(y.id)}${y.id === m.id ? ' <small>du</small>' : ''}</td><td>${w.get(y.id).schritte < 0 ? 'gewonnen' : wert(w.get(y.id), best)}</td><td>${p(y, 'sieg')}</td><td>${p(y, 'zahlt')}</td><td><b>${plus(schnitt(y))}</b></td></tr>`).join('')}</tbody></table>
-      <p class="leise">Danach: links die ${fach('schritte', 'Schritte')} bis zum Warten, rechts die ${fach('hilfreich', 'hilfreichen Steine')}. Punkte: so viel gewinnst oder verlierst du im Schnitt, ${anzahl(l[0])}-mal zu Ende gespielt.</p>`;
+      <p class="leise">Danach: links die ${fach('schritte', 'Schritte')} bis zum Warten, rechts die ${fach('hilfreich', 'hilfreichen Steine')}. Punkte: so viel gewinnst oder verlierst du im Schnitt, ${anzahl(l[0])}-mal zu Ende gespielt.</p>
+      ${l.length > 1 && typeof m.id !== 'number' ? punkterechnung([l[0], l.find(y => y.id === m.id && y !== l[0]) || l[1]], nenne, r.regeln) : ''}`;
   }
   function begruendung(m, x) {
     if (m.antwort.art === 'hu') return `<p>${m.art === 'zug' ? 'Selbst gezogen, alle drei anderen zahlen.' : 'Mit diesem Stein sind fünf Sätze und ein Paar komplett.'}</p>`;
     if (m.art === 'zug') { const w = (x?.werte || []).filter(y => typeof y.id === 'number'), mehr = x?.werte.length > w.length, s = { n: w[0] ? anzahl(w[0]) : 0, fertig: !!x };
-      return `${mehr ? tabelle(m, x) : ''}${erklaerung(u(m), m.antwort.art === 'abwurf' ? m.antwort.stein : null, w, s, offen)}`; }
+      return `${mehr ? tabelle(m, x) : ''}${erklaerung(u(m), m.antwort.art === 'abwurf' ? m.antwort.stein : null, w, s, offen, r.regeln)}`; }
     const s = u(m).s, c = Int8Array.from(s.hand), rat = rufrat(c, s.offen.length, m.anfrage.stein, m.anfrage.von, u(m).rest), art = String(x?.best ?? '').split('-')[0], einig = !x || art === rat.tu || x.art === 'gut' && m.antwort.art === rat.tu;
     const y = x?.werte.find(w => w.id === (rat.tu === 'folge' ? `folge-${rat.mit.join('-')}` : rat.tu)), gleich = y && gleichauf(abstand(x.werte.find(w => w.id === x.best), y));
     return `<p>${einig ? '' : 'Nur nach Tempo gerechnet sieht es anders aus: '}${rufgrund(c, m.anfrage.stein, m.anfrage.von, rat).replace(' Beides ist in Ordnung.', '')}${einig ? '' : gleich ? ' Zu Ende gespielt macht es aber keinen klaren Unterschied.' : ' Zu Ende gespielt bringt das aber weniger Punkte.'}</p>${x?.werte.length ? tabelle(m, x) : ''}`;
