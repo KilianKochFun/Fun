@@ -56,17 +56,17 @@ export async function durchgang(verteilt, tat, saat, regeln, ruf = null) {
   p.spieler[0].typ = 'lao';
   if (ruf) { const s = p.spieler[ruf.von]; s.hand[ruf.stein]++; for (const l of [s.abwurf, s.geworfen, p.fluss, p.alle]) l.pop(); p.letzterAbwurf = null; }
   const e = ruf ? await p.lauf(ruf.von, false) : await p.lauf(0, !stein, !stein);
-  return { punkte: e.zahlungen[0], sieg: e.sieger === 0, zahlt: e.zahler === 0, leer: e.art === 'leer', sofort: genommen === '' && e.zahler === 0 && p.spieler[0].geworfen.length === verteilt.spieler[0].geworfen.length + 1, genommen: genommen || '' };
+  return { punkte: e.zahlungen[0], sieg: e.sieger === 0, gezogen: e.sieger === 0 && e.zahler === null, zahlt: e.zahler === 0, leer: e.art === 'leer', sofort: genommen === '' && e.zahler === 0 && p.spieler[0].geworfen.length === verteilt.spieler[0].geworfen.length + 1, genommen: genommen || '' };
 }
 
 // genug(werte, n): bricht vorher ab, wenn die Sache schon klar ist.
 export async function probe(l, kandidaten, { regeln, saat = 1, anzahl = 800, sekunden = 10, melde = () => {}, atme = async () => {}, ruf = null, genug = () => false }) {
-  const w = kandidaten.map(tat => ({ id: idVon(tat), stein: idVon(tat), tat, punkte: [], sieg: 0, gewinn: 0, zahlt: 0, leer: 0, sofort: 0, folge: 0, drilling: 0, kong: 0 })), ende = Date.now() + 1000 * sekunden;
+  const w = kandidaten.map(tat => ({ id: idVon(tat), stein: idVon(tat), tat, punkte: [], sieg: 0, gezogen: 0, gewinn: 0, zahlt: 0, leer: 0, sofort: 0, folge: 0, drilling: 0, kong: 0 })), ende = Date.now() + 1000 * sekunden;
   for (let k = 0; k < anzahl && Date.now() < ende; k++) {
     const v = verteile(l, wuerfel(saat * 1000003 + k));
     for (const x of w) {
       const e = await durchgang(v, x.tat, saat * 7919 + k, regeln, ruf);
-      x.punkte.push(e.punkte); for (const f of ['sieg', 'zahlt', 'leer', 'sofort']) if (e[f]) x[f]++;
+      x.punkte.push(e.punkte); for (const f of ['sieg', 'gezogen', 'zahlt', 'leer', 'sofort']) if (e[f]) x[f]++;
       if (e.sieg) x.gewinn += e.punkte;
       if (e.genommen) x[e.genommen]++;
     }

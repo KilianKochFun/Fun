@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Partie } from '../js/spiel.js'; import { STANDARD } from '../js/tai.js'; import { entscheide } from '../js/gegner.js';
-import { lies, zaehle } from '../js/steine.js'; import { erneuert, nachspielen, packe, moeglich, pruefeZug } from '../js/partien.js'; import { abstand, bewertung, durchgang, idVon, probe, verdichte, verteile, wuerfel } from '../js/probe.js';
+import { lies, zaehle } from '../js/steine.js'; import { aktuell, nachspielen, packe, moeglich, pruefeZug } from '../js/partien.js'; import { abstand, bewertung, durchgang, idVon, probe, verdichte, verteile, wuerfel } from '../js/probe.js';
 
 // Eine Runde wie am Tisch aufzeichnen
 async function spiele(saat) {
@@ -55,6 +55,5 @@ test('Das Urteil passt immer zur Tabelle', () => {
   // Der Fall vom 29.12.2026: 碰 +48, nicht rufen +24, noch nicht gesichert. Wer 碰 gerufen hat, hat die beste Wahl getroffen
   const l = [w('drilling', 48), w('weiter', 24)]; assert.equal(bewertung(l, 'drilling', 'weiter').best.id, 'drilling');
   const x = bewertung(l, 'weiter', 'weiter'); assert.equal(x.best.id, 'drilling'); assert.equal(x.art, 'gut'); assert.equal(Math.round(x.rueck), 24);
-  // Alte Urteile: klare werden neu gefällt, unsichere neu gerechnet
-  const alt = { art: 'gut', d: 0, best: 'weiter', werte: verdichte(l) }; assert.equal(erneuert(alt, 'drilling').best, 'drilling'); assert.equal(erneuert(alt, 'weiter'), null);
+  assert.ok(!aktuell({ regel: 2, werte: verdichte(l) })); assert.ok(aktuell({ werte: [] }));
 });

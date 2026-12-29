@@ -7,7 +7,7 @@ import { CHARAKTERE } from './gegner.js';
 import { abstand, anzahl, gleichauf, schnitt } from './probe.js';
 import { erklaerung, pruefe, punkterechnung, urteilstext } from './erklaere.js';
 import { rufgrund, rufrat } from './aufgaben.js';
-import { bilanz, erneuert, nachspielen } from './partien.js';
+import { aktuell, bilanz, nachspielen } from './partien.js';
 import { aendere, alle, hole, istPartien } from './speicher.js';
 import { konto } from './konto.js';
 import { daten, fach, kopf, sichere, stein, tischwahl, wert, wertmarke } from './app.js';
@@ -38,9 +38,7 @@ async function runde(app, id) {
   if (!app.isConnected) return;
   if (!nach || !nach.momente.length) { app.innerHTML = `${kopf('Partie', '', '#/partien')}<p>${r ? 'Diese Runde lässt sich nicht mehr nachspielen.' : 'Diese Runde ist nicht mehr gespeichert.'}</p>`; return; }
   const { momente } = nach, urteile = r.urteile ||= {}, stand = {}, offen = new Set(), pruefungen = new Map(); let i = 0;
-  // Früher gespeicherte Urteile an die heutige Regel anpassen
-  const vorher = JSON.stringify(urteile); for (const m of momente) if (urteile[m.nr]) { const x = erneuert(urteile[m.nr], m.id); if (x) urteile[m.nr] = x; else delete urteile[m.nr]; }
-  if (JSON.stringify(urteile) !== vorher) aendere(l => { const y = l.find(z => z.id === id); if (y) { y.urteile = urteile; y.geaendert = Date.now(); } });
+  for (const k in urteile) if (!aktuell(urteile[k])) delete urteile[k];   // nach einer älteren Regel gefällt: neu rechnen
   const u = m => { if (!pruefungen.has(m.nr)) pruefungen.set(m.nr, pruefe(m.lage)); return pruefungen.get(m.nr); };
 
   // ---------- Bewerten im Hintergrund, der angezeigte Zug zuerst ----------

@@ -43,13 +43,8 @@ export async function pruefeZug(m, regeln, melde = () => {}) {
   const w = await probe(m.lage, l, { regeln, ruf, saat: 1, anzahl: STUFEN.at(-1), sekunden: 60, melde: (_, n) => melde(n, STUFEN[stufe]), genug: (w, n) => { if (n !== STUFEN[stufe]) return false; if (stufe ? klar(w) : !offen(w)) return true; stufe++; return false; } });
   return { fertig: true, ...kurzurteil(w, m.id), regel: REGEL, werte: verdichte(w) };
 }
-const REGEL = 2, kurzurteil = (w, id) => { const x = bewertung(w, id); return { art: x.art, d: Math.round(x.d), rueck: Math.round(x.rueck || 0), best: x.best.id }; };
-// Urteile nach einer älteren Regel: aus den gespeicherten Zahlen neu fällen, oder null, wenn zu wenig gerechnet wurde.
-export function erneuert(x, id) {
-  if (x.regel === REGEL || !x.werte.length) return x;
-  const best = bewertung(x.werte, id).best, ich = x.werte.find(y => y.id === id), v = abstand(best, ich);
-  return best !== ich && ich.n < STUFEN.at(-1) && v.d >= VERDACHT * v.fehler && v.d < KLAR * v.fehler ? null : { ...x, ...kurzurteil(x.werte, id), regel: REGEL };
-}
+const REGEL = 3, kurzurteil = (w, id) => { const x = bewertung(w, id); return { art: x.art, d: Math.round(x.d), rueck: Math.round(x.rueck || 0), best: x.best.id }; };
+export const aktuell = x => x.regel === REGEL || !x.werte.length;
 export function bilanz(r) {
   const l = Object.values(r.urteile || {});
   return { n: l.length, gut: l.filter(x => x.art === 'gut').length, mittel: l.filter(x => x.art === 'mittel').length, schlecht: l.filter(x => x.art === 'schlecht').length, d: l.reduce((a, x) => a + x.d, 0) };

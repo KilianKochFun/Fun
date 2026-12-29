@@ -72,8 +72,9 @@ function gefahrgrund(u, i, r) {
 }
 
 function warum(u, a, b, wa, wb) {   // a = Empfehlung, b = Vergleich
-  const l = [];
-  if (b.schritte > a.schritte) l.push(`Ohne ${z(b.stein)} bist du einen Schritt weiter weg (${b.schritte} statt ${a.schritte}).${b.summe > a.summe ? ` Dafür helfen dann zwar ${b.summe} statt ${a.summe} Steine, du brauchst aber auch einen passenden mehr.` : ''}`);
+  const l = [], warten = a.schritte === 0 && b.schritte === 0 && a !== b, auf = x => `${aufzaehlung(x.steine.map(t => z(t.stein)))} (${mehrzahl(x.summe, 'Stein', 'Steine')})`;
+  if (warten) l.push(`Ohne ${z(a.stein)} wartest du auf ${auf(a)}, ohne ${z(b.stein)} auf ${auf(b)}.`);
+  else if (b.schritte > a.schritte) l.push(`Ohne ${z(b.stein)} bist du einen Schritt weiter weg (${b.schritte} statt ${a.schritte}).${b.summe > a.summe ? ` Dafür helfen dann zwar ${b.summe} statt ${a.summe} Steine, du brauchst aber auch einen passenden mehr.` : ''}`);
   else if (b.schritte < a.schritte) l.push(`Ohne ${z(b.stein)} wärst du schneller, aber das ist hier zu gefährlich.`);
   else if (Math.abs(a.summe - b.summe) <= Math.max(1, .06 * b.summe)) {
     l.push(a.summe === b.summe ? `Beide lassen dir gleich viele Steine offen: ${a.summe}.` : `Beide sind fast gleich schnell: ${a.summe} und ${b.summe} hilfreiche Steine.`);
@@ -81,12 +82,15 @@ function warum(u, a, b, wa, wb) {   // a = Empfehlung, b = Vergleich
     if (x && y && x - y >= 1.5) l.push(`Ohne ${z(a.stein)} geht es danach aber besser weiter: Nach dem nächsten passenden Zug helfen im Schnitt ${Math.round(x)} Steine statt ${Math.round(y)}.`);
   } else if (a.summe > b.summe) l.push(`Ohne ${z(a.stein)} helfen dir ${a.summe} Steine, ohne ${z(b.stein)} nur ${b.summe}.`);
   else l.push(`Schneller wäre ${z(b.stein)}: ${b.summe} statt ${a.summe} hilfreiche Steine.`);
-  if (a.schritte <= b.schritte && a.summe >= b.summe) l.push(rolle(u, a));
+  if (!warten && a.schritte <= b.schritte && a.summe >= b.summe) l.push(rolle(u, a));
   const d = b.risiko.gesamt - a.risiko.gesamt, r = (d > 0 ? b : a), g = r.risiko.je[0];
   if (d <= -.006 && (a.schritte < b.schritte || a.summe > b.summe)) l.push(`${z(a.stein)} ist zwar gefährlicher (${prozent(a.risiko.gesamt)} statt ${prozent(b.risiko.gesamt)}), das Tempo wiegt hier aber mehr.`);
   else if (Math.abs(d) >= .006) l.push(`${z(r.stein)} ist gefährlicher (${prozent(r.risiko.gesamt)} statt ${prozent((d > 0 ? a : b).risiko.gesamt)}), vor allem wegen ${wer(u, g.platz)}.`);
   else if (Math.max(a.risiko.gesamt, b.risiko.gesamt) < .01) l.push('Gefährlich ist hier beides kaum.');
   if (wa && wb) { const q = (w, f) => ganz(w[f] / anzahl(w)); l.push(`Zu Ende gespielt gewinnst du mit ${z(a.stein)} ${q(wa, 'sieg')} der Runden und zahlst in ${q(wa, 'zahlt')}, mit ${z(b.stein)} ${q(wb, 'sieg')} und ${q(wb, 'zahlt')}.`);
+    // Beim Warten zählt nicht nur, wie viele Steine es noch gibt, sondern auch, ob die anderen sie hergeben.
+    const ab = w => ganz((w.sieg - w.gezogen) / anzahl(w)), ehren = x => x.steine.every(t => istEhre(t.stein));
+    if (warten && wa.gezogen >= 0 && wb.gezogen >= 0) l.push(`Selbst gezogen sind das ${q(wa, 'gezogen')} gegen ${q(wb, 'gezogen')}, von anderen abgeworfen ${ab(wa)} gegen ${ab(wb)}.${ehren(a) && !ehren(b) && a.summe <= b.summe ? ' Einen einzelnen Wind oder Drachen wirft spät fast jeder ab, eine Zahl passt oft in eine Folge und bleibt auf der Hand.' : ''}`);
     if (gleichauf(abstand(wa, wb))) l.push(Math.abs(schnitt(wa) - schnitt(wb)) < 3 ? 'Unterm Strich ist das praktisch gleich gut.' : `Unterm Strich sind das ${Math.round(Math.abs(schnitt(wa) - schnitt(wb)))} Punkte Unterschied, das kann aber noch Zufall sein.`);
     const g = w => (w.sieg >= 30 ? w.gewinn / w.sieg : 0); if (g(wa) && g(wb) && g(wa) - g(wb) >= 25) l.push(`Dafür sind deine Gewinne größer: im Schnitt ${Math.round(g(wa))} statt ${Math.round(g(wb))} Punkte.`); }
   return l.join(' ');
@@ -110,7 +114,7 @@ function rechnung(u, x) {
   const t0 = x.steine[0], tabelle = `<table class="rechnung"><thead><tr><th>Kommt</th><th>4 − Hand − Tisch</th><th>Danach</th></tr></thead><tbody>${x.steine.map(t => `<tr><td>${stein(t.stein, { klasse: 'klein' })}</td><td>4 − ${eigen(t.stein)} − ${u.sicht[t.stein] - eigen(t.stein)} = <b>${t.n}</b></td><td>${danach(t.stein)}</td></tr>`).join('')}</tbody></table>`;
   return `<h3>Ohne ${stein(x.stein, { klasse: 'klein' })} ${weit(x.schritte)}, ${mehrzahl(k, 'hilfreicher Stein', 'hilfreiche Steine')}</h3>
     ${x.steine.length <= 8 ? tabelle : `<p class="helferreihe">${x.steine.map(t => `<span>${stein(t.stein, { klasse: 'klein' })}<sub>${t.n}</sub></span>`).join('')}</p><p>Je Sorte 4 − deine Hand − Tisch, bei ${z(t0.stein)} also 4 − ${eigen(t0.stein)} − ${u.sicht[t0.stein] - eigen(t0.stein)} = ${t0.n}.</p>`}
-    <p>${k} von ${n} unsichtbaren Steinen: <b>${prozent(k / n)}</b> im nächsten Zug. In drei Zügen 1 − ${n - k}/${n} · ${n - k - 1}/${n - 1} · ${n - k - 2}/${n - 2} = <b>${prozent(chance(k, n, 3))}</b>.</p>`;
+    <p>${k} von ${n} unsichtbaren Steinen: <b>${prozent(k / n)}</b> im nächsten Zug. In drei Zügen 1 − ${n - k}/${n} · ${n - k - 1}/${n - 1} · ${n - k - 2}/${n - 2} = <b>${prozent(chance(k, n, 3))}</b>.${x.schritte === 0 ? ' Das ist nur, was du selbst ziehst. Du gewinnst auch, wenn ein anderer den Stein abwirft.' : ''}</p>`;
 }
 
 // wahl: der eigene Abwurf (oder null im Spiel). offen: welche Abschnitte aufgeklappt sind.
