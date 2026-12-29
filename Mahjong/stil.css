@@ -154,3 +154,4 @@ button.klein, .knopf.klein { min-height: 40px; padding: 6px 13px; border-radius:
 .merksatz { border-radius: 16px; background: var(--flaeche); padding: 4px 16px; margin: 14px 0; } .merksatz b { font-size: 1.12rem; }
 .paarwahl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 480px; } .paarwahl button { display: grid; gap: 8px; justify-items: center; align-content: center; min-height: 132px; padding: 14px 8px; border-radius: 18px; } .paarwahl button > span { display: flex; gap: 4px; } .paarwahl .stein { --b: 44px; } .paarwahl button.richtig { border-color: var(--gut); box-shadow: 0 0 0 2px var(--gut); } .paarwahl button.falsch { border-color: var(--schlecht); box-shadow: 0 0 0 2px var(--schlecht); }
 table.zahlen.gut td { background: color-mix(in oklab, #2f9e6e calc(var(--g, 0%) * .8), transparent); }
+.klein-reihe { display: inline-flex; gap: 2px; vertical-align: middle; } .klein-reihe .stein { --b: 23px; }

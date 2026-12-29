@@ -2,7 +2,7 @@
 import { MERKREGELN } from './merkregeln.js';
 import { WARTEN } from './wert.js';
 import { statistik } from './speicher.js';
-import { kopf, mehrzahl, stein, wertmarke, zaehleMit } from './app.js';
+import { fach, kopf, mehrzahl, stein, steine, wertmarke, zaehleMit } from './app.js';
 
 const stand = id => { const x = statistik('merken-' + id); return x.n ? `${x.gut} von ${x.n} richtig` : 'noch nicht geübt'; };
 export function zeigeMerken(app, id) {
@@ -11,9 +11,9 @@ export function zeigeMerken(app, id) {
     <ol class="runden merkliste">${MERKREGELN.map(r => `<li><a href="#/merken/${r.id}"><span><b>${r.titel}</b><small>${r.kurz}</small><small>${stand(r.id)}</small></span></a></li>`).join('')}</ol>`;
 }
 
-const ZEILEN = [['zwei Seiten', 'seiten'], ['Wind, Drache', 'ehre'], ['1 oder 9', 'rand'], ['2 oder 8', 'zwei'], ['3 bis 7', 'mitte']];
-const tabelle = () => `<details class="schritt"><summary><b>Alle Zahlen dazu</b><span>so oft gewinnst du</span></summary><div>${Object.entries(WARTEN).map(([phase, t]) => `<h3>${{ früh: 'Früh, noch 46 Steine', mitte: 'Mitte, noch 30 Steine', spät: 'Spät, noch 12 Steine' }[phase]}</h3>
-  <table class="zahlen gut"><thead><tr><th>Du wartest auf</th><th>noch 1</th><th>noch 2</th><th>noch 3</th></tr></thead><tbody>${ZEILEN.map(([n, k]) => (k === 'seiten' ? `<tr><th>${n}</th><td colspan="3" style="--g:${t.seiten[0]}%">${t.seiten[0]} %</td></tr>` : `<tr><th>${n}</th>${t[k].map(x => `<td style="--g:${x[0]}%">${x[0]} %</td>`).join('')}</tr>`)).join('')}</tbody></table>`).join('')}
+const ZEILEN = [['', 'seiten'], ['Wind, Drache', 'ehre'], ['1 oder 9', 'rand'], ['2 oder 8', 'zwei'], ['3 bis 7', 'mitte']];
+const tabelle = () => `<details class="schritt"><summary><b>Alle Zahlen dazu</b><span>so oft gewinnst du</span></summary><div><p>${fach('zweiseiten', 'Zwei Seiten')} heißt: Du hast zwei Nachbarn wie <span class="klein-reihe">${steine([11, 12])}</span> und gewinnst mit <span class="klein-reihe">${steine([10])}</span> oder <span class="klein-reihe">${steine([13])}</span>. Alle anderen Zeilen sind ein ${fach('einzelstein', 'einzelner Stein')}: Dir fehlt nur das Paar, und du brauchst genau denselben Stein noch einmal.</p>${Object.entries(WARTEN).map(([phase, t]) => `<h3>${{ früh: 'Früh, noch 46 Steine', mitte: 'Mitte, noch 30 Steine', spät: 'Spät, noch 12 Steine' }[phase]}</h3>
+  <table class="zahlen gut"><thead><tr><th>Du wartest auf</th><th>noch 1</th><th>noch 2</th><th>noch 3</th></tr></thead><tbody>${ZEILEN.map(([n, k]) => (k === 'seiten' ? `<tr><th>${fach('zweiseiten', 'zwei Seiten')}</th><td colspan="3" style="--g:${t.seiten[0]}%">${t.seiten[0]} % <small>(noch 5 bis 8)</small></td></tr>` : `<tr><th>${n}</th>${t[k].map(x => `<td style="--g:${x[0]}%">${x[0]} %</td>`).join('')}</tr>`)).join('')}</tbody></table>`).join('')}
   <p class="leise">Gemessen in Runden der Computergegner, auf etwa 1 bis 5 Prozentpunkte genau. Dein eigener Stein ist schon abgezogen.</p></div></details>`;
 
 function regel(app, r, naechste) {

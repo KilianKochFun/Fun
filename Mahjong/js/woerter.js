@@ -6,6 +6,8 @@ export const WOERTER = {
   drilling: ['Drilling', '刻子', 'ㄎㄜˋ ˙ㄗ', 'Dreimal derselbe Stein.', ['777m']],
   paar: ['Paar', '眼', 'ㄧㄢˇ', 'Zweimal derselbe Stein. Du brauchst am Ende genau eins, neben den fünf Sätzen.', ['99s']],
   warten: ['Warten', '聽牌', 'ㄊㄧㄥ ㄆㄞˊ', 'Dir fehlt nur noch ein einziger Stein zum Gewinnen. Hier 三筒 oder 六筒: Kommt einer davon, hast du gewonnen, egal ob du ihn ziehst oder ein anderer ihn abwirft.', ['45p', '東東']],
+  zweiseiten: ['Zwei Seiten', '兩面', 'ㄌㄧㄤˇ ㄇㄧㄢˋ', 'Zwei Nachbarn, die links und rechts passen. Zu 三筒四筒 fehlt 二筒 oder 五筒, beide machen daraus eine Folge. Du wartest also auf zwei Sorten, zusammen bis zu 8 Steine.', ['34p']],
+  einzelstein: ['Einzelner Stein', '單釣', 'ㄉㄢ ㄉㄧㄠˋ', 'Alle fünf Sätze sind fertig, nur das Paar fehlt noch. Du hältst einen Stein und brauchst genau denselben noch einmal. Davon gibt es höchstens drei.', ['北']],
   schritte: ['Schritte', '向聽', 'ㄒㄧㄤˋ ㄊㄧㄥ', 'So viele passende Steine musst du noch bekommen, bis du wartest. 0 Schritte heißt: Du wartest.', []],
   hilfreich: ['Hilfreiche Steine', '進張', 'ㄐㄧㄣˋ ㄓㄤ', 'Steine, die dich sofort einen Schritt weiterbringen, wenn du sie als Nächstes bekommst. Zu 四筒五筒 sind das 三筒 und 六筒. Von jeder Sorte gibt es vier, abgezogen wird, was du schon siehst: in deiner Hand, in offenen Sätzen und unter den Abwürfen.', ['45p']],
   block: ['Block', '搭子', 'ㄉㄚ ˙ㄗ', 'Steine, die schon zusammengehören: ein Satz, ein Paar oder zwei Steine, denen nur noch einer zum Satz fehlt. Du brauchst sechs Blöcke, fünf Sätze und ein Paar.', ['678m', '46p', '北北']],
