@@ -25,14 +25,16 @@ function seiten(z) {
     `${gut.steine.map(hanzi).join('')} wartet auf ${namen(gut.wartet)}, zusammen 8 Steine. ${schlecht.steine.map(hanzi).join('')} wartet nur auf ${namen(schlecht.wartet)}, das sind ${art === 2 ? 3 : 4}.`);
 }
 
+// Einzige Ausnahme zu „Wind oder Zahl?“: vier Sätze fertig, dazu Paar + zwei Nachbarn + ein Wind. Dann muss der Wind weg.
+export const AUSNAHME = { paar: [10, 10], folge: [11, 12], wind: 27, wartet: [10, 13] };
 export const wartenAuf = (i, noch, phase) => WARTEN[phase][klasse(i)][noch - 1];
 function wind(z) {
   for (;;) {
     const w = 27 + zu(7, z), t = zu(27, z), lw = zu(3, z), lt = zu(3, z), phase = z() < .5 ? 'früh' : 'mitte', a = wartenAuf(w, 3 - lw, phase), b = wartenAuf(t, 3 - lt, phase);
     if (Math.abs(a[1] - b[1]) < KLAR || Math.sign(a[1] - b[1]) !== Math.sign(a[0] - b[0]) || (a[1] > b[1] && z() < .6)) continue;   // sonst wäre fast immer die Zahl dran
     const bleibt = a[1] > b[1] ? w : t, weg = bleibt === w ? t : w, [x, y] = bleibt === w ? [a, b] : [b, a], ohne = i => ({ steine: [i], liegt: i === w ? lw : lt });
-    return gemischt(z, 'Du wartest, ein Stein muss weg. Welchen wirfst du ab?', phase === 'früh' ? 'Es ist früh in der Runde.' : 'Es ist Mitte der Runde.', ohne(weg), ohne(bleibt),
-      `Von ${hanzi(w)} ${lw === 2 ? 'ist' : 'sind'} noch ${3 - lw} da, von ${hanzi(t)} noch ${3 - lt}. Mit ${hanzi(bleibt)} gewinnst du etwa ${x[0]} % der Runden (${punkte(x[1])} Punkte im Schnitt), mit ${hanzi(weg)} ${y[0]} % (${punkte(y[1])}).`);
+    return gemischt(z, 'Diese zwei Steine sind übrig. Welchen wirfst du ab?', phase === 'früh' ? 'Es ist früh in der Runde.' : 'Es ist Mitte der Runde.', ohne(weg), ohne(bleibt),
+      `Von ${hanzi(w)} gibt es noch ${3 - lw}, von ${hanzi(t)} noch ${3 - lt}. Mit ${hanzi(bleibt)} gewinnst du etwa ${x[0]} % der Runden (${punkte(x[1])} Punkte im Schnitt), mit ${hanzi(weg)} ${y[0]} % (${punkte(y[1])}).`);
   }
 }
 
@@ -55,9 +57,10 @@ export const MERKREGELN = [
   { id: 'seiten', titel: 'Zwei Seiten vor einer', kurz: 'Welche Form du stehen lässt', aufgabe: seiten,
     regel: 'Lass zwei Nachbarn stehen, die auf beiden Seiten passen, zum Beispiel 三筒四筒. Loch, Rand und Einzelstein sind schwächer.',
     warum: `Auf zwei Seiten helfen bis zu 8 Steine statt 3 oder 4. Mitte der Runde gewinnst du damit ${WARTEN.mitte.seiten[0]} %, mit einem einzelnen Stein höchstens ${Math.max(...['ehre', 'rand', 'zwei', 'mitte'].flatMap(k => WARTEN.mitte[k].map(x => x[0])))} %.` },
-  { id: 'wind', titel: 'Wind oder Zahl?', kurz: 'Wenn du auf einen einzelnen Stein wartest', aufgabe: wind, tabelle: true,
-    regel: 'Liegt von dem Wind höchstens einer, behalte ihn und wirf die Zahl von 2 bis 8 ab. Liegen schon zwei, ist er nur noch so gut wie eine mittlere Zahl, und eine 1, 2, 8 oder 9 mit drei übrigen ist besser.',
-    warum: 'Beim Warten gewinnst du auch, wenn ein anderer deinen Stein abwirft. Einen einzelnen Wind oder Drachen braucht kaum jemand, eine 5 passt in drei verschiedene Folgen und bleibt oft auf der Hand. 1 und 9 sind fast so gut wie ein Wind.' },
+  { id: 'wind', titel: 'Wind oder Zahl?', kurz: 'Fünf Sätze fertig, zwei Steine übrig', aufgabe: wind, tabelle: true,
+    lage: 'Du hast gezogen und hältst 17 Steine. Fünf Sätze sind fertig, zwei einzelne Steine sind übrig. Einen wirfst du ab, vom anderen brauchst du noch einen zweiten für das Paar.',
+    regel: 'Behalte den Wind oder Drachen, wenn es davon noch mindestens zwei gibt. Gibt es nur noch einen, ist eine 1, 2, 8 oder 9 besser, von der noch alle drei da sind.',
+    warum: 'Du gewinnst auch, wenn ein anderer deinen Stein abwirft. Einen einzelnen Wind oder Drachen braucht kaum jemand, eine 5 passt in drei verschiedene Folgen und bleibt oft auf der Hand. 1 und 9 sind fast so gut wie ein Wind.' },
   { id: 'sicher', titel: 'Was ist sicher?', kurz: 'Wenn ein Gegner wohl schon wartet', aufgabe: sicher,
     regel: 'Am sichersten sind Winde und Drachen, von denen schon zwei liegen. Am gefährlichsten sind Zahlen in der Mitte, von denen noch keine liegt.',
     warum: 'Auf eine Zahl wartet jemand oft mit einer Folge, auf einen Wind nur mit einem Paar oder einem Einzelstein. Je mehr du davon schon siehst, desto weniger bleibt für ihn.' },

@@ -1,5 +1,5 @@
 // Merkregeln: Übersicht und je Regel eine Seite mit Erklärung, Zahlen und Aufgaben.
-import { MERKREGELN } from './merkregeln.js';
+import { AUSNAHME, MERKREGELN } from './merkregeln.js';
 import { WARTEN } from './wert.js';
 import { statistik } from './speicher.js';
 import { fach, kopf, mehrzahl, stein, steine, wertmarke, zaehleMit } from './app.js';
@@ -11,10 +11,16 @@ export function zeigeMerken(app, id) {
     <ol class="runden merkliste">${MERKREGELN.map(r => `<li><a href="#/merken/${r.id}"><span><b>${r.titel}</b><small>${r.kurz}</small><small>${stand(r.id)}</small></span></a></li>`).join('')}</ol>`;
 }
 
-const ZEILEN = [['', 'seiten'], ['Wind, Drache', 'ehre'], ['1 oder 9', 'rand'], ['2 oder 8', 'zwei'], ['3 bis 7', 'mitte']];
-const tabelle = () => `<details class="schritt"><summary><b>Alle Zahlen dazu</b><span>so oft gewinnst du</span></summary><div><p>${fach('zweiseiten', 'Zwei Seiten')} heißt: Du hast zwei Nachbarn wie <span class="klein-reihe">${steine([11, 12])}</span> und gewinnst mit <span class="klein-reihe">${steine([10])}</span> oder <span class="klein-reihe">${steine([13])}</span>. Alle anderen Zeilen sind ein ${fach('einzelstein', 'einzelner Stein')}: Dir fehlt nur das Paar, und du brauchst genau denselben Stein noch einmal.</p>${Object.entries(WARTEN).map(([phase, t]) => `<h3>${{ früh: 'Früh, noch 46 Steine', mitte: 'Mitte, noch 30 Steine', spät: 'Spät, noch 12 Steine' }[phase]}</h3>
-  <table class="zahlen gut"><thead><tr><th>Du wartest auf</th><th>noch 1</th><th>noch 2</th><th>noch 3</th></tr></thead><tbody>${ZEILEN.map(([n, k]) => (k === 'seiten' ? `<tr><th>${fach('zweiseiten', 'zwei Seiten')}</th><td colspan="3" style="--g:${t.seiten[0]}%">${t.seiten[0]} % <small>(noch 5 bis 8)</small></td></tr>` : `<tr><th>${n}</th>${t[k].map(x => `<td style="--g:${x[0]}%">${x[0]} %</td>`).join('')}</tr>`)).join('')}</tbody></table>`).join('')}
-  <p class="leise">Gemessen in Runden der Computergegner, auf etwa 1 bis 5 Prozentpunkte genau. Dein eigener Stein ist schon abgezogen.</p></div></details>`;
+// Tabelle zu „Wind oder Zahl?“: Es fehlt immer genau ein Stein, die Spalten sagen, wie viele es davon noch gibt.
+const ZEILEN = [['Wind oder Drachen', 'ehre'], ['1 oder 9', 'rand'], ['2 oder 8', 'zwei'], ['3 bis 7', 'mitte']];
+const tabelle = phase => `<table class="zahlen gut"><thead><tr><th rowspan="2" scope="col">Du brauchst noch einen</th><th colspan="3" scope="colgroup">Davon gibt es noch</th></tr><tr>${[3, 2, 1].map(n => `<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${ZEILEN.map(([n, k]) => `<tr><th scope="row">${n}</th>${[3, 2, 1].map(da => WARTEN[phase][k][da - 1][0]).map(x => `<td style="--g:${x}%">${x} %</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const reihe = l => `<span class="klein-reihe">${steine(l)}</span>`;
+const zahlenDazu = () => { const { paar, folge, wind, wartet } = AUSNAHME, w = WARTEN.früh; return `<h3>So oft gewinnst du früh in der Runde</h3>${tabelle('früh')}
+  <p>Beispiel: Du behältst ${reihe([wind])} und eins liegt schon auf dem Tisch. Dann gibt es noch 2, und du gewinnst ${w.ehre[1][0]} % der Runden.</p>
+  <details class="schritt"><summary><b>Später in der Runde</b><span>Mitte und Ende</span></summary><div><h3>Mitte, noch 30 Steine zum Ziehen</h3>${tabelle('mitte')}<h3>Spät, noch 12 Steine zum Ziehen</h3>${tabelle('spät')}
+  <p>Ein Wind, von dem noch keiner liegt, ist später schwächer als einer, von dem schon einer liegt. Vermutlich hält dann jemand ein Paar davon fest.</p><p class="leise">Gemessen in Runden der Computergegner, auf etwa 1 bis 5 Prozentpunkte genau.</p></div></details>
+  <div class="ausnahme"><h3>Anders bei ${fach('zweiseiten', 'zwei Seiten')}</h3><p>Manchmal sind erst vier Sätze fertig, und du hast diese fünf Steine übrig:</p><p>${reihe([...paar, ...folge])} ${reihe([wind])}</p>
+  <p>Hier wirfst du den Wind ab. Dann ist ${reihe(paar)} dein Paar, und ${reihe(folge)} gewinnt mit ${reihe([wartet[0]])} oder ${reihe([wartet[1]])} (früh in ${w.seiten[0]} % der Runden). Behältst du den Wind und wirfst ${reihe([paar[0]])} ab, sind es nur ${w.ehre[2][0]} %.</p></div>`; };
 
 function regel(app, r, naechste) {
   let a, antwort, n = 0, gut = 0; const offen = new Set();
@@ -22,7 +28,7 @@ function regel(app, r, naechste) {
   const liegt = o => (o.liegt === undefined ? '' : `<small>${o.liegt ? `${mehrzahl(o.liegt, 'liegt', 'liegen')} schon` : 'liegt noch keiner'}</small>`);
   function male() {
     const da = antwort !== null, best = a.optionen.map(o => o.wert).filter(Boolean).reduce((x, y) => (!x || y.schritte < x.schritte ? y : x), null);
-    app.innerHTML = `${kopf(r.titel, '', '#/merken')}<div class="merksatz"><p><b>${r.regel}</b></p><p>${r.warum}</p></div>${r.tabelle ? tabelle() : ''}
+    app.innerHTML = `${kopf(r.titel, '', '#/merken')}${r.lage ? `<p>${r.lage}</p>` : ''}<div class="merksatz"><p><b>${r.regel}</b></p><p>${r.warum}</p></div>${r.tabelle ? zahlenDazu() : ''}
       <p class="frage">${a.frage} <span class="leise">${a.hinweis}</span></p>
       <div class="paarwahl">${a.optionen.map((o, k) => `<button type="button" data-wahl="${k}" ${da ? 'disabled' : ''} class="${!da ? '' : k === a.richtig ? 'richtig' : k === antwort ? 'falsch' : ''}"><span>${o.steine.map(i => `<span class="platz">${stein(i)}${o.wert ? wertmarke(o.wert, best) : ''}</span>`).join('')}</span>${liegt(o)}</button>`).join('')}</div>
       ${da ? `<p class="urteil ${antwort === a.richtig ? 'gut' : 'schlecht'}" role="status">${antwort === a.richtig ? 'Richtig.' : 'Nicht ganz.'}</p><p>${a.grund}</p><div class="aktionen"><button type="button" class="haupt" data-tu="neu">Nächste Aufgabe</button>${naechste ? `<a class="knopf" href="#/merken/${naechste.id}">Weiter: ${naechste.titel}</a>` : ''}</div>` : ''}
