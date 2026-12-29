@@ -6,6 +6,8 @@ import { zeigeDenken, zeigeFormen, zeigeRegeln } from './seiten.js';
 import { geschafft, LEKTIONEN, naechsteLektion, zeigeEinstieg } from './einstieg.js';
 import { WOERTER } from './woerter.js';
 import { zeigePartien } from './nachlese.js';
+import { zeigeMerken } from './merken.js';
+import { MERKREGELN } from './merkregeln.js';
 import { alle, daten, sichere, statistik } from './speicher.js';
 import { abmelden, anmelden, konto, start as starteKonto } from './konto.js';
 export { daten, sichere };
@@ -45,6 +47,7 @@ function start(app) {
   const ueben = [
     ['spiel', 'Spielen', 'Gegen drei Gegner', [31, 32, 33], sp.n ? `<em>${sp.gut} von ${mehrzahl(sp.n, 'Runde', 'Runden')} gewonnen</em>` : '', '#b7a2ff'],
     ['partien', 'Meine Partien', 'Nachspielen mit Bewertung', [29, 5, 22], partien ? `<em>${mehrzahl(partien, 'Runde', 'Runden')} gespeichert</em>` : '', '#9fdcf2'],
+    ['merken', 'Merkregeln', 'Was wann gilt, mit Aufgaben', [30, 13, 4], (n => (n ? `<em>${n} von ${MERKREGELN.length} geübt</em>` : ''))(MERKREGELN.filter(r => statistik('merken-' + r.id).n).length), '#ffb3c7'],
     ['warten', 'Warten', 'Welcher Stein fehlt noch?', [12, 13, 14], s('warten'), '#ffd15c'],
     ['abwurf', 'Abwerfen', 'Echte Lagen, mit Gefahr und Rechnung', [3, 4, 27], s('abwurf'), '#ff9d85'],
   ], lesen = [
@@ -83,7 +86,7 @@ function zeigeWort(id) {
 const wortAn = e => { const f = e.target.closest?.('[data-fach]'); if (!f || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); e.stopPropagation(); zeigeWort(f.dataset.fach); };
 addEventListener('click', wortAn, true); addEventListener('keydown', wortAn, true);
 
-const SEITEN = { einstieg: zeigeEinstieg, spiel: zeigeTisch, partien: zeigePartien, abwurf: zeigeAbwurf, warten: zeigeWarten, denken: zeigeDenken, formen: zeigeFormen, regeln: zeigeRegeln, konto: zeigeKonto };
+const SEITEN = { einstieg: zeigeEinstieg, spiel: zeigeTisch, partien: zeigePartien, abwurf: zeigeAbwurf, warten: zeigeWarten, merken: zeigeMerken, denken: zeigeDenken, formen: zeigeFormen, regeln: zeigeRegeln, konto: zeigeKonto };
 function weiche() {
   const alt = document.getElementById('app'), app = alt.cloneNode(false);   // neues Element: alte Ereignisse sind weg
   alt.replaceWith(app);

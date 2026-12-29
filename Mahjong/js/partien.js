@@ -43,7 +43,7 @@ export async function pruefeZug(m, regeln, melde = () => {}) {
   const w = await probe(m.lage, l, { regeln, ruf, saat: 1, anzahl: STUFEN.at(-1), sekunden: 60, melde: (_, n) => melde(n, STUFEN[stufe]), genug: (w, n) => { if (n !== STUFEN[stufe]) return false; if (stufe ? klar(w) : !offen(w)) return true; stufe++; return false; } });
   return { fertig: true, ...kurzurteil(w, m.id), regel: REGEL, werte: verdichte(w) };
 }
-const REGEL = 3, kurzurteil = (w, id) => { const x = bewertung(w, id); return { art: x.art, d: Math.round(x.d), rueck: Math.round(x.rueck || 0), best: x.best.id }; };
+const REGEL = 4, kurzurteil = (w, id) => { const x = bewertung(w, id); return { art: x.art, d: Math.round(x.d), rueck: Math.round(x.rueck || 0), best: x.best.id }; };
 export const aktuell = x => x.regel === REGEL || !x.werte.length;
 export function bilanz(r) {
   const l = Object.values(r.urteile || {});

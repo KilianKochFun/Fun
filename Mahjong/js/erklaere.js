@@ -3,7 +3,7 @@ import { hanzi, istEhre, zahl } from './steine.js';
 import { abwuerfe, bloecke, chance } from './hand.js';
 import { ausLage } from './spiel.js';
 import { CHARAKTERE } from './gegner.js';
-import { risiko } from './risiko.js';
+import { RUNDEN, risiko } from './risiko.js';
 import { abstand, anzahl, bewertung, gleichauf, kandidaten, schnitt } from './probe.js';
 import { mehrzahl, prozent, regeln, stein, steine, weit, wert, fach } from './app.js';
 
@@ -90,7 +90,7 @@ function warum(u, a, b, wa, wb) {   // a = Empfehlung, b = Vergleich
   if (wa && wb) { const q = (w, f) => ganz(w[f] / anzahl(w)); l.push(`Zu Ende gespielt gewinnst du mit ${z(a.stein)} ${q(wa, 'sieg')} der Runden und zahlst in ${q(wa, 'zahlt')}, mit ${z(b.stein)} ${q(wb, 'sieg')} und ${q(wb, 'zahlt')}.`);
     // Beim Warten zählt nicht nur, wie viele Steine es noch gibt, sondern auch, ob die anderen sie hergeben.
     const ab = w => ganz((w.sieg - w.gezogen) / anzahl(w)), ehren = x => x.steine.every(t => istEhre(t.stein));
-    if (warten && wa.gezogen >= 0 && wb.gezogen >= 0) l.push(`Selbst gezogen sind das ${q(wa, 'gezogen')} gegen ${q(wb, 'gezogen')}, von anderen abgeworfen ${ab(wa)} gegen ${ab(wb)}.${ehren(a) && !ehren(b) && a.summe <= b.summe ? ' Einen einzelnen Wind oder Drachen wirft spät fast jeder ab, eine Zahl passt oft in eine Folge und bleibt auf der Hand.' : ''}`);
+    if (warten && wa.gezogen >= 0 && wb.gezogen >= 0) l.push(`Selbst gezogen sind das ${q(wa, 'gezogen')} gegen ${q(wb, 'gezogen')}, von anderen abgeworfen ${ab(wa)} gegen ${ab(wb)}.${ehren(a) && !ehren(b) && a.summe <= b.summe ? ' Einen einzelnen Wind oder Drachen wirft spät fast jeder ab, eine Zahl passt oft in eine Folge und bleibt auf der Hand. Mehr dazu unter <a href="#/merken/wind">Merkregeln</a>.' : ''}`);
     if (gleichauf(abstand(wa, wb))) l.push(Math.abs(schnitt(wa) - schnitt(wb)) < 3 ? 'Unterm Strich ist das praktisch gleich gut.' : `Unterm Strich sind das ${Math.round(Math.abs(schnitt(wa) - schnitt(wb)))} Punkte Unterschied, das kann aber noch Zufall sein.`);
     const g = w => (w.sieg >= 30 ? w.gewinn / w.sieg : 0); if (g(wa) && g(wb) && g(wa) - g(wb) >= 25) l.push(`Dafür sind deine Gewinne größer: im Schnitt ${Math.round(g(wa))} statt ${Math.round(g(wb))} Punkte.`); }
   return l.join(' ');
@@ -135,7 +135,7 @@ export function erklaerung(u, wahl, werte, stand, offen, hausregeln = regeln()) 
     <div class="schritte">
     ${block('weit', '1. Wie weit bin ich?', weit(u.l[0].schritte), `<div class="bloecke">${bl.map(x => `<span class="block ${x.art}">${steine(x.steine)}</span>`).join('')}</div><p>${u.s.offen.length ? `${mehrzahl(u.s.offen.length, 'Satz liegt', 'Sätze liegen')} schon offen. ` : ''}Grün ist ein fertiger Satz, violett das Paar, grau etwas Angefangenes. Am Ende brauchst du sechs ${fach('block', 'Blöcke')}: fünf Sätze und ein Paar. ${urteilText}</p>`, offen)}
     ${block('tempo', '2. Was hält am meisten offen?', paar.map(x => `${z(x.stein)} ${wert(x, u.l[0])}`).join(' · '), paar.map(x => rechnung(u, x)).join(''), offen)}
-    ${block('droht', '3. Wer wartet schon?', droht.map(d => `${wer(u, d.j)} ${prozent(d.w)}`).join(' · '), droht.map(d => { const n = d.s.offen.filter(o => o.art !== 'ankong').length; return `<p>${wer(u, d.j)}: ${n ? mehrzahl(n, 'Satz', 'Sätze') : 'nichts'} offen, ${mehrzahl(d.s.geworfen.length, 'Abwurf', 'Abwürfe')}. In solchen Lagen wartet einer in <b>${prozent(d.w)}</b> der Fälle.</p><p class="helferreihe">${d.s.geworfen.length ? `Seine Abwürfe: ${steine(d.s.geworfen, { klasse: 'klein' })}` : ''}</p>`; }).join('') + '<p class="leise">Ausgezählt in 44.867 Runden der Computergegner. Die ganze Tabelle steht unter <a href="#/denken">Denken</a>.</p>', offen)}
+    ${block('droht', '3. Wer wartet schon?', droht.map(d => `${wer(u, d.j)} ${prozent(d.w)}`).join(' · '), droht.map(d => { const n = d.s.offen.filter(o => o.art !== 'ankong').length; return `<p>${wer(u, d.j)}: ${n ? mehrzahl(n, 'Satz', 'Sätze') : 'nichts'} offen, ${mehrzahl(d.s.geworfen.length, 'Abwurf', 'Abwürfe')}. In solchen Lagen wartet einer in <b>${prozent(d.w)}</b> der Fälle.</p><p class="helferreihe">${d.s.geworfen.length ? `Seine Abwürfe: ${steine(d.s.geworfen, { klasse: 'klein' })}` : ''}</p>`; }).join('') + `<p class="leise">Ausgezählt in ${RUNDEN.toLocaleString('de-DE')} Runden der Computergegner. Die ganze Tabelle steht unter <a href="#/denken">Denken</a>.</p>`, offen)}
     ${block('gefahr', '4. Wie gefährlich ist der Stein?', paar.map(x => `${z(x.stein)} ${prozent(x.risiko.gesamt)}`).join(' · '), paar.map(x => `<h3>${stein(x.stein, { klasse: 'klein' })} zusammen ${prozent(x.risiko.gesamt)}</h3>${x.risiko.je.map(r => `<p>${wer(u, r.platz)}: ${prozent(r.wartet)} wartet × ${r.quote ? prozent(r.quote) : '0 %'} trifft = <b>${r.risiko ? prozent(r.risiko) : '0 %'}</b>. ${gefahrgrund(u, x.stein, r)}</p>`).join('')}`).join(''), offen)}
     ${block('probe', `5. Unterm Strich`, werte?.length && anzahl(werte[0]) >= 60 ? `${stand.n}-mal zu Ende gespielt${stand.fertig ? '' : ' …'}` : 'rechnet …', tabelle, offen)}</div>`;
 }
