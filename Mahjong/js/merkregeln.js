@@ -25,15 +25,20 @@ function seiten(z) {
     `${gut.steine.map(hanzi).join('')} wartet auf ${namen(gut.wartet)}, zusammen 8 Steine. ${schlecht.steine.map(hanzi).join('')} wartet nur auf ${namen(schlecht.wartet)}, das sind ${art === 2 ? 3 : 4}.`);
 }
 
-// Einzige Ausnahme zu „Wind oder Zahl?“: vier Sätze fertig, dazu Paar + zwei Nachbarn + ein Wind. Dann muss der Wind weg.
+// Die Lage zu „Wind oder Zahl?“: 17 Steine, fünf Sätze fertig, zwei einzelne übrig. wann = in wie viel % der Fälle früh, Mitte, spät (15.300 Runden der Computergegner).
+export const LAGE = { saetze: [[0, 1, 2], [4, 5, 6], [15, 16, 17], [20, 21, 22], [31, 31, 31]], uebrig: [27, 10], wann: { früh: 11, mitte: 46, spät: 43 } };
+// Anderer Fall: vier Sätze fertig, dazu Paar + zwei Nachbarn + ein Wind. Dann muss der Wind weg.
 export const AUSNAHME = { paar: [10, 10], folge: [11, 12], wind: 27, wartet: [10, 13] };
 export const wartenAuf = (i, noch, phase) => WARTEN[phase][klasse(i)][noch - 1];
+// Der Merksatz als Rechnung: Soll man die Zahl t (noch n da) statt des Windes (noch w da) behalten?
+export const lieberZahl = (w, t, n, phase) => phase !== 'spät' && w === 1 && n >= 2 && klasse(t) === 'rand';
+const PHASENTEXT = { früh: 'Es ist früh in der Runde.', mitte: 'Es ist Mitte der Runde.', spät: 'Es ist spät in der Runde.' };
 function wind(z) {
-  for (;;) {
-    const w = 27 + zu(7, z), t = zu(27, z), lw = zu(3, z), lt = zu(3, z), phase = z() < .5 ? 'früh' : 'mitte', a = wartenAuf(w, 3 - lw, phase), b = wartenAuf(t, 3 - lt, phase);
-    if (Math.abs(a[1] - b[1]) < KLAR || Math.sign(a[1] - b[1]) !== Math.sign(a[0] - b[0]) || (a[1] > b[1] && z() < .6)) continue;   // sonst wäre fast immer die Zahl dran
-    const bleibt = a[1] > b[1] ? w : t, weg = bleibt === w ? t : w, [x, y] = bleibt === w ? [a, b] : [b, a], ohne = i => ({ steine: [i], liegt: i === w ? lw : lt });
-    return gemischt(z, 'Diese zwei Steine sind übrig. Welchen wirfst du ab?', phase === 'früh' ? 'Es ist früh in der Runde.' : 'Es ist Mitte der Runde.', ohne(weg), ohne(bleibt),
+  for (const zahlBleibt = z() < .4; ;) {
+    const w = 27 + zu(7, z), t = zu(27, z), lw = zu(3, z), lt = zu(3, z), phase = eins(['früh', 'mitte', 'mitte', 'spät', 'spät'], z), a = wartenAuf(w, 3 - lw, phase), b = wartenAuf(t, 3 - lt, phase), zahl = lieberZahl(3 - lw, t, 3 - lt, phase);
+    if (zahl !== zahlBleibt || (zahl ? b[1] - a[1] : a[1] - b[1]) < KLAR || Math.sign(a[1] - b[1]) !== Math.sign(a[0] - b[0])) continue;
+    const bleibt = zahl ? t : w, weg = zahl ? w : t, [x, y] = zahl ? [b, a] : [a, b], ohne = i => ({ steine: [i], liegt: i === w ? lw : lt });
+    return gemischt(z, 'Alles andere ist fertig. Welchen von den zwei übrigen wirfst du ab?', PHASENTEXT[phase], ohne(weg), ohne(bleibt),
       `Von ${hanzi(w)} gibt es noch ${3 - lw}, von ${hanzi(t)} noch ${3 - lt}. Mit ${hanzi(bleibt)} gewinnst du etwa ${x[0]} % der Runden (${punkte(x[1])} Punkte im Schnitt), mit ${hanzi(weg)} ${y[0]} % (${punkte(y[1])}).`);
   }
 }
@@ -58,10 +63,9 @@ export const MERKREGELN = [
     regel: 'Lass zwei Nachbarn stehen, die auf beiden Seiten passen, zum Beispiel 三筒四筒. Loch, Rand und Einzelstein sind schwächer.',
     warum: `Auf zwei Seiten helfen bis zu 8 Steine statt 3 oder 4. Mitte der Runde gewinnst du damit ${WARTEN.mitte.seiten[0]} %, mit einem einzelnen Stein höchstens ${Math.max(...['ehre', 'rand', 'zwei', 'mitte'].flatMap(k => WARTEN.mitte[k].map(x => x[0])))} %.` },
   { id: 'wind', titel: 'Wind oder Zahl?', kurz: 'Fünf Sätze fertig, zwei Steine übrig', aufgabe: wind, tabelle: true,
-    lage: 'Du hast gezogen und hältst 17 Steine. Fünf Sätze sind fertig, zwei einzelne Steine sind übrig. Einen wirfst du ab, vom anderen brauchst du noch einen zweiten für das Paar.',
-    regel: 'Behalte den Wind oder Drachen, wenn es davon noch mindestens zwei gibt. Gibt es nur noch einen, ist eine 1, 2, 8 oder 9 besser, von der noch alle drei da sind.',
-    warum: 'Du gewinnst auch, wenn ein anderer deinen Stein abwirft. Einen einzelnen Wind oder Drachen braucht kaum jemand, eine 5 passt in drei verschiedene Folgen und bleibt oft auf der Hand. 1 und 9 sind fast so gut wie ein Wind.' },
-  { id: 'sicher', titel: 'Was ist sicher?', kurz: 'Wenn ein Gegner wohl schon wartet', aufgabe: sicher,
-    regel: 'Am sichersten sind Winde und Drachen, von denen schon zwei liegen. Am gefährlichsten sind Zahlen in der Mitte, von denen noch keine liegt.',
-    warum: 'Auf eine Zahl wartet jemand oft mit einer Folge, auf einen Wind nur mit einem Paar oder einem Einzelstein. Je mehr du davon schon siehst, desto weniger bleibt für ihn.' },
+    regel: 'Behalte den Wind oder Drachen und wirf die Zahl ab. Ausnahme: Vom Wind gibt es nur noch einen und du hast eine 1 oder 9, von der es noch mindestens zwei gibt. Dann behalte die Zahl, außer es ist schon spät.',
+    warum: 'Du gewinnst auch, wenn ein anderer deinen Stein abwirft. Einen einzelnen Wind oder Drachen braucht kaum jemand, eine 5 passt in drei verschiedene Folgen und bleibt oft auf der Hand.' },
+  { id: 'sicher', titel: 'Was ist sicher?', kurz: 'Wenn ein Gegner wohl schon wartet', aufgabe: sicher, gefahr: true,
+    regel: 'Zwei Dinge zählen: welcher Stein es ist und wie viele davon schon liegen. Winde und Drachen sind sicherer als 1 und 9, die sind sicherer als 2 und 8, und 3 bis 7 sind am gefährlichsten. Je mehr davon schon liegen, desto sicherer.',
+    warum: 'Auf eine Zahl kann er mit einer Folge warten, dafür braucht er keinen zweiten davon. Auf einen Wind oder Drachen wartet er nur mit genau demselben Stein in der Hand. Liegen schon zwei und du hast einen, bleibt dafür nur noch ein einziger.' },
 ];

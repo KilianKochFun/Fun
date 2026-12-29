@@ -8,7 +8,7 @@ export const WARTEWERT = { ehre: [.65, 1, .9, .9], rand: [.5, .8, .9, .95], zwei
 export const WARTEN = {
   früh: { seiten: [78, 195], ehre: [[47, 79], [65, 128], [66, 124]], rand: [[46, 72], [61, 111], [63, 120]], zwei: [[35, 27], [50, 80], [53, 105]], mitte: [[29, 22], [39, 60], [42, 86]] },
   mitte: { seiten: [59, 125], ehre: [[36, 44], [49, 84], [43, 62]], rand: [[34, 29], [47, 68], [42, 56]], zwei: [[26, 8], [36, 38], [36, 53]], mitte: [[20, -11], [27, 22], [30, 37]] },
-  spät: { seiten: [36, 56], ehre: [[27, 28], [32, 44], [22, 12]], rand: [[22, 10], [30, 33], [23, 23]], zwei: [[17, -5], [20, 4], [18, 12]], mitte: [[11, -14], [16, -4], [15, 1]] },
+  spät: { seiten: [36, 61], ehre: [[26, 17], [33, 36], [26, 21]], rand: [[23, 9], [27, 21], [21, 14]], zwei: [[15, -12], [21, 11], [19, 14]], mitte: [[10, -21], [17, -1], [15, 3]] },
 };
 export const klasse = i => (istEhre(i) ? 'ehre' : i % 9 === 0 || i % 9 === 8 ? 'rand' : i % 9 === 1 || i % 9 === 7 ? 'zwei' : 'mitte');
 export const warteWert = steine => steine.reduce((a, t) => a + (t.n > 0 ? WARTEWERT[klasse(t.stein)][Math.min(4, t.n) - 1] : 0), 0);
