@@ -41,7 +41,7 @@ export function zeigeAbwurf(app) {
       return fertig ? `<span class="platz ${k}">${knopf}${wertmarke(u.von(i), u.l[0])}</span>` : knopf; };
     app.innerHTML = `${oben}${brett(u.p, { dran: 0, warnung: fertig })}
       <div class="hand">${liste(c).map(i => eins(i)).join('')}${s.gezogen !== null ? eins(s.gezogen, 'neu') : ''}</div>
-      ${fertig ? `<p class="leise">Unter jedem Stein, was nach dem Abwurf gilt: ${fach('schritte', 'Schritte')} bis zum Warten, ${fach('hilfreich', 'hilfreiche Steine')}.</p><p class="urteil ${x?.art || ''}" role="status">${x ? x.text : `Ich spiele die Lage gerade durch … ${stand.n || ''}`}</p><div class="aktionen"><button type="button" class="haupt" data-tu="neu">Nächste Lage</button></div>${erklaerung(u, wahl, werte, stand, offen)}`
+      ${fertig ? `<p class="leise">Unter jedem Stein, was nach dem Abwurf gilt: oben die ${fach('schritte', 'Schritte')} bis zum Warten, darunter die ${fach('hilfreich', 'hilfreichen Steine')}.</p><p class="urteil ${x?.art || ''}" role="status">${x ? x.text : `Ich spiele die Lage gerade durch … ${stand.n || ''}`}</p><div class="aktionen"><button type="button" class="haupt" data-tu="neu">Nächste Lage</button></div>${erklaerung(u, wahl, werte, stand, offen)}`
         : `<p class="frage">${s.gezogen !== null ? `Du hast ${stein(s.gezogen, { klasse: 'klein' })} gezogen.` : 'Du hast gerufen.'} Was wirfst du ab?</p>`}
       <div class="hilfen">${tischwahl()}</div>`;
   };
