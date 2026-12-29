@@ -7,7 +7,7 @@ export const WOERTER = {
   paar: ['Paar', '眼', 'ㄧㄢˇ', 'Zweimal derselbe Stein. Du brauchst am Ende genau eins, neben den fünf Sätzen.', ['99s']],
   warten: ['Warten', '聽牌', 'ㄊㄧㄥ ㄆㄞˊ', 'Dir fehlt nur noch ein einziger Stein zum Gewinnen. Hier 三筒 oder 六筒: Kommt einer davon, hast du gewonnen, egal ob du ihn ziehst oder ein anderer ihn abwirft.', ['45p', '東東']],
   schritte: ['Schritte', '向聽', 'ㄒㄧㄤˋ ㄊㄧㄥ', 'So viele passende Steine musst du noch bekommen, bis du wartest. 0 Schritte heißt: Du wartest.', []],
-  hilfreich: ['Hilfreiche Steine', '進張', 'ㄐㄧㄣˋ ㄓㄤ', 'Steine, mit denen du einen Schritt näher kommst. Zu 四筒五筒 sind das alle 三筒 und 六筒, von jedem gibt es vier, also bis zu 8.', ['45p']],
+  hilfreich: ['Hilfreiche Steine', '進張', 'ㄐㄧㄣˋ ㄓㄤ', 'Steine, die dich sofort einen Schritt weiterbringen, wenn du sie als Nächstes bekommst. Zu 四筒五筒 sind das 三筒 und 六筒. Von jeder Sorte gibt es vier, abgezogen wird, was du schon siehst: in deiner Hand, in offenen Sätzen und unter den Abwürfen.', ['45p']],
   block: ['Block', '搭子', 'ㄉㄚ ˙ㄗ', 'Steine, die schon zusammengehören: ein Satz, ein Paar oder zwei Steine, denen nur noch einer zum Satz fehlt. Du brauchst sechs Blöcke, fünf Sätze und ein Paar.', ['678m', '46p', '北北']],
   rufen: ['Rufen', '', '', 'Einen Stein nehmen, den ein anderer gerade abgeworfen hat: 吃 für eine Folge, 碰 für einen Drilling, 槓 für einen Vierling, 胡 zum Gewinnen. Der Satz liegt danach offen.', []],
   chi: ['Folge rufen', '吃', 'ㄔ', 'Du nimmst den Abwurf und legst mit zwei eigenen Steinen eine Folge aus. Geht nur beim Spieler links von dir.', ['345s']],

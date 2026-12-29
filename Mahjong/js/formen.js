@@ -21,5 +21,5 @@ export const REGELN = [
   ['Was ein Einzelstein wert ist', 'So viele Steine machen aus ihm einen Block: Wind oder Drache 3, eine 1 oder 9 11, eine 2 oder 8 15, alles von 3 bis 7 19. Deshalb gehen Ehren und Ränder zuerst.'],
   ['Lücken vergleichen', 'Beidseitig hilft mit 8 Steinen, Loch und Rand mit 4, ein zweites Paar mit 4. Behalte im Zweifel die beidseitige Form.'],
   ['Prozente im Kopf', 'Am Anfang sind rund 120 Steine unsichtbar. Jeder hilfreiche Stein bringt also gut 0,8 % pro Zug. 20 Steine: etwa 17 % beim nächsten Zug, 43 % in drei Zügen.'],
-  ['Rufen oder nicht?', 'Rufen lohnt sich, wenn du danach wirklich einen Schritt weiter bist. Ohne Fortschritt verlierst du nur die verdeckte Hand.'],
+  ['Rufen oder nicht?', 'Rufen lohnt sich, wenn du danach einen Schritt weiter bist, oder wenn dir bei gleich vielen Schritten deutlich mehr Steine helfen, etwa anderthalbmal so viele. Sonst verlierst du nur die verdeckte Hand.'],
 ];

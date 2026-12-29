@@ -101,15 +101,18 @@ export function abwurfgrund(c, offen, i) {
   if (alle > 6 - offen) return `Du hast ${alle} Blöcke, brauchst aber nur noch ${6 - offen}. Der mit ${hanzi(i)} bringt am wenigsten.`;
   return `Ohne ${hanzi(i)} bleiben dir die meisten hilfreichen Steine.`;
 }
+// So viel mehr hilfreiche Steine braucht etwas, damit es klar besser ist. Aufgaben mit kleinerem Abstand werden nicht gestellt.
+export const VORSPRUNG = 1.5;
 export function gute(l) { return l.filter(x => x.schritte === l[0].schritte && x.summe >= l[0].summe - 1).map(x => x.stein); }
+const zuKnapp = l => { const ok = gute(l); return l.some(x => x.schritte === l[0].schritte && !ok.includes(x.stein) && l[0].summe < VORSPRUNG * x.summe); };
 export function abwurfAufgaben(z = Math.random) {
   return [3, 3, 2, 2, 1, 0].map((offen, k) => {
     for (;;) {
       const berg = mische(alleSteine(false), z), c = zaehle(berg.splice(0, 17 - 3 * offen)), ziel = 1 + zu(2, z); let l = abwuerfe(c, offen);
       for (let n = 0; n < 30 && l[0].schritte > ziel; n++) { c[l[0].stein]--; c[berg.pop()]++; l = abwuerfe(c, offen); }
       if (l[0].schritte !== ziel) continue;
-      const ok = gute(l), naechster = l.find(x => !ok.includes(x.stein));
-      if (ok.length > 3 || (naechster.schritte === l[0].schritte && l[0].summe - naechster.summe < 3) || (k < 2 && !ok.some(i => istEhre(i) && c[i] === 1)) || (k > 1 && ok.some(istEhre))) continue;
+      const ok = gute(l);
+      if (ok.length > 3 || !l[0].summe || zuKnapp(l) || (k < 2 && !ok.some(i => istEhre(i) && c[i] === 1)) || (k > 1 && ok.some(istEhre))) continue;
       return { typ: 'abwurf', frage: 'Welchen Stein wirfst du ab?', hand: liste(c), offen, richtig: ok, liste: l };
     }
   });
@@ -118,42 +121,49 @@ export function abwurfAufgaben(z = Math.random) {
 // ---------- 6 Rufen ----------
 export const VON = ['', 'Rechts', 'Gegenüber', 'Links'];
 export const folgenMit = (c, i) => (i >= 27 ? [] : [[-2, -1], [-1, 1], [1, 2]].filter(([x, y]) => zahl(i) + x >= 1 && zahl(i) + y <= 9 && c[i + x] && c[i + y]).map(([x, y]) => [i + x, i + y]));
-// Was sollte ein Anfänger tun? Rufen, wenn man danach näher dran ist. Rückgabe: { tu, mit, vorher, nachher, folge, drilling }
-export function rufrat(c, offen, stein, von) {
-  const vorher = schritte(c, offen), h = Int8Array.from(c); h[stein]++;
-  if (istFertig(h, offen)) return { tu: 'hu', vorher, nachher: -1 };
-  const nach = weg => { const d = Int8Array.from(c); weg.forEach(i => d[i]--); return abwuerfe(d, offen + 1)[0]; };
-  const besser = (x, y) => !y || x.schritte < y.schritte || (x.schritte === y.schritte && x.summe > y.summe);
-  let folge = null, mit = null; for (const f of folgenMit(c, stein)) { const x = nach(f); if (besser(x, folge)) { folge = x; mit = f; } }
-  const drilling = c[stein] >= 2 ? nach([stein, stein]) : null, darf = von === 3;
-  let tu = 'weiter', best = null;
-  if (drilling && drilling.schritte < vorher) { tu = 'drilling'; best = drilling; }
-  if (darf && folge && folge.schritte < vorher && besser(folge, best)) { tu = 'folge'; best = folge; }
-  return { tu, mit, vorher, nachher: best ? best.schritte : vorher, folge, drilling };
+// Rufen oder nicht? Verglichen wird, was danach herauskommt: zuerst die Schritte bis zum Warten, bei gleich vielen die hilfreichen Steine.
+// Nach einem Ruf zählt der beste Abwurf. rest = noch nicht sichtbare Steine je Sorte, ohne Angabe sieht man nur Hand und Abwurf.
+// Rückgabe: tu, mit (eigene Steine für die Folge), ohne = Lage ohne Ruf, wahl = der beste erlaubte Ruf, knapp = nicht eindeutig,
+// verboten = eine Folge wäre richtig, der Abwurf kam aber nicht von links.
+export function rufrat(c, offen, stein, von, rest = null) {
+  const h = Int8Array.from(c); h[stein]++;
+  if (istFertig(h, offen)) return { tu: 'hu' };
+  const frei = rest || Int8Array.from(c, (n, i) => 4 - n - (i === stein)), ohne = hilfreich(c, offen, frei);
+  const nach = (tu, weg) => { const d = Int8Array.from(c); weg.forEach(i => d[i]--); return { tu, weg, ...abwuerfe(d, offen + 1, frei)[0] }; };
+  const reihe = l => l.sort((x, y) => x.schritte - y.schritte || y.summe - x.summe);
+  const drilling = c[stein] >= 2 ? [nach('drilling', [stein, stein])] : [], folgen = reihe(folgenMit(c, stein).map(f => nach('folge', f))).slice(0, 1);
+  const lohnt = x => (x.schritte !== ohne.schritte ? x.schritte < ohne.schritte : x.summe > ohne.summe && x.summe >= VORSPRUNG * ohne.summe);
+  const offenbar = x => x.schritte !== ohne.schritte || x.summe <= ohne.summe || lohnt(x);
+  const [wahl, zweite] = reihe([...drilling, ...(von === 3 ? folgen : [])]), ja = !!wahl && lohnt(wahl);
+  // Auch zwischen 碰 und 吃 muss der Abstand klar sein
+  const gleichauf = ja && !!zweite && zweite.schritte === wahl.schritte && wahl.summe < VORSPRUNG * zweite.summe;
+  return { tu: ja ? wahl.tu : 'weiter', mit: ja && wahl.tu === 'folge' ? wahl.weg : null, ohne, wahl: wahl || null, knapp: !!wahl && !offenbar(wahl) || gleichauf, verboten: von !== 3 && !!folgen[0] && lohnt(folgen[0]) };
 }
 const weg = n => (n === 0 ? 'fehlt dir nur noch ein Stein, du wartest' : n === 1 ? 'fehlt nur noch ein Schritt, bis du wartest' : `fehlen noch ${n} Schritte, bis du wartest`);
 export function rufgrund(c, stein, von, r) {
   if (r.tu === 'hu') return `Mit ${hanzi(stein)} sind fünf Sätze und ein Paar komplett. Gewonnen!`;
-  if (r.tu === 'folge') return `Mit ${r.mit.map(hanzi).join('')} wird daraus eine Folge. Danach ${weg(r.nachher)}.`;
-  if (r.tu === 'drilling') return `Du hast ${hanzi(stein)} schon zweimal, das wird ein Drilling. Danach ${weg(r.nachher)}.`;
-  if (von !== 3 && r.folge && r.folge.schritte < r.vorher) return `Eine Folge würde passen, aber 吃 geht nur beim Abwurf von links. Hier kam er ${von === 1 ? 'von rechts' : 'von gegenüber'}.`;
-  if (r.drilling || (von === 3 && r.folge)) return `Rufen geht, bringt dich aber nicht näher ans Ziel. Und der Satz läge offen, jeder könnte ihn sehen.`;
-  return 'Der Stein passt zu nichts in deiner Hand.';
+  const { ohne, wahl: x } = r;
+  if (r.tu !== 'weiter') return x.schritte < ohne.schritte ? `${r.tu === 'folge' ? `Mit ${r.mit.map(hanzi).join('')} wird daraus eine Folge.` : `Du hast ${hanzi(stein)} schon zweimal, das wird ein Drilling.`} Danach ${weg(x.schritte)}. Dafür liegt der Satz offen.`
+    : `Gleich viele Schritte, aber ${x.summe} statt ${ohne.summe} Steine helfen dir weiter. Dafür liegt der Satz offen.`;
+  if (r.verboten && !r.knapp) return `Eine Folge würde sich lohnen, aber 吃 geht nur beim Abwurf von links. Hier kam er ${von === 1 ? 'von rechts' : 'von gegenüber'}.`;
+  if (!x) return 'Der Stein passt zu nichts in deiner Hand.';
+  if (x.schritte > ohne.schritte) return `Mit dem Ruf wärst du ${x.schritte - ohne.schritte === 1 ? 'einen Schritt' : `${x.schritte - ohne.schritte} Schritte`} weiter weg. Außerdem läge der Satz offen.`;
+  if (r.knapp) return `Knapp: gleich viele Schritte, mit Ruf helfen ${x.summe} statt ${ohne.summe} Steine. Dafür läge der Satz offen. Beides ist in Ordnung.`;
+  return x.summe === ohne.summe ? `Gleich viele Schritte und gleich viele hilfreiche Steine (${x.summe}). Mit dem Ruf läge der Satz aber offen.` : `Gleich viele Schritte, aber mit dem Ruf helfen dir nur ${x.summe} statt ${ohne.summe} Steine. Außerdem läge der Satz offen.`;
 }
 export function rufAufgaben(z = Math.random) {
-  const passt = {
-    folge: (r, c, s, von) => r.tu === 'folge' && !r.drilling, drilling: r => r.tu === 'drilling' && !(r.folge && r.folge.schritte < r.vorher),
-    sitz: (r, c, s, von) => r.tu === 'weiter' && von !== 3 && r.folge && r.folge.schritte < r.vorher && !r.drilling,
-    nutzlos: (r, c, s, von) => r.tu === 'weiter' && (r.drilling || (von === 3 && r.folge)) && !(von !== 3 && r.folge && r.folge.schritte < r.vorher), hu: r => r.tu === 'hu',
+  const naeher = r => r.tu !== 'hu' && r.wahl && r.wahl.schritte < r.ohne.schritte, passt = {
+    folge: r => r.tu === 'folge' && naeher(r), drilling: r => r.tu === 'drilling' && naeher(r), mehr: r => (r.tu === 'folge' || r.tu === 'drilling') && !naeher(r),
+    sitz: r => r.tu === 'weiter' && r.verboten && !r.wahl, nutzlos: r => r.tu === 'weiter' && !!r.wahl && !r.verboten, hu: r => r.tu === 'hu',
   };
-  return ['folge', 'drilling', ...mische(['sitz', 'nutzlos', 'hu', 'folge', 'nutzlos'], z)].map(was => {
+  return ['folge', 'drilling', ...mische(['sitz', 'nutzlos', 'hu', 'mehr', 'nutzlos'], z)].map(was => {
     for (;;) {
       const offen = 1 + zu(2, z), von = was === 'folge' ? 3 : was === 'sitz' ? 1 + zu(2, z) : 1 + zu(3, z), berg = mische(alleSteine(false), z), c = zaehle(berg.splice(0, 16 - 3 * offen)), ziel = was === 'hu' ? 0 : 1 + zu(2, z);
       for (let n = 0; n < 40 && schritte(c, offen) > ziel; n++) { c[berg.pop()]++; c[abwuerfe(c, offen)[0].stein]--; }
       if (schritte(c, offen) !== ziel) continue;
       for (let k = 0; k < 12; k++) {
         const stein = berg[k], r = rufrat(c, offen, stein, von);
-        if (passt[was](r, c, stein, von)) return { typ: 'ruf', frage: `${VON[von]} wirft ab:`, stein, von, hand: liste(c), offen, optionen: [['folge', 'Folge', '吃'], ['drilling', 'Drilling', '碰'], ['hu', 'Gewonnen', '胡'], ['weiter', 'Nicht rufen']], richtig: [r.tu], grund: rufgrund(c, stein, von, r), rat: r };
+        if (!r.knapp && passt[was](r)) return { typ: 'ruf', frage: `${VON[von]} wirft ab:`, stein, von, hand: liste(c), offen, optionen: [['folge', 'Folge', '吃'], ['drilling', 'Drilling', '碰'], ['hu', 'Gewonnen', '胡'], ['weiter', 'Nicht rufen']], richtig: [r.tu], grund: rufgrund(c, stein, von, r), rat: r };
       }
     }
   });

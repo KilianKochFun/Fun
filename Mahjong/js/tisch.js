@@ -85,17 +85,22 @@ async function spiele(app, lehre = null) {
     return `<div class="hand ${amZug ? 'aktiv' : ''}">${liste(c).map(i => eins(i)).join('')}${neu !== null ? eins(neu, 'neu') : ''}</div>`;
   }
 
+  // Alle Steine, die weiterhelfen würden, liegen schon offen: Darum steht dort eine 0
+  const tot = h => `Weiter bringen würde dich nur ${h.steine.map(t => hanzi(t.stein)).join(', ') || 'ein Stein, den du schon viermal hast'}, davon ist aber keiner mehr da. Du musst umbauen.`;
+  const totOhne = i => { const c = Int8Array.from(spieler[0].hand); c[i]--; return tot(hilfreich(c, spieler[0].offen.length, partie.ungesehen(0))); };
+
   function info(l, gef) {
     if (lehre) return rat(l);
     const s = spieler[0], offen = s.offen.length;
     if (anfrage?.art === 'zug') {
-      if (gewaehlt === null) return daten.zaehler ? `<p>${weit(l[0].schritte, true)}. Die Zahl unter jedem Stein sagt, wie viele Steine dir nach dem Abwurf weiterhelfen.</p>` : '<p>Du bist dran. Stein antippen.</p>';
+      if (gewaehlt === null) return daten.zaehler ? `<p>${weit(l[0].schritte, true)}. Die Zahl unter jedem Stein sagt, wie viele ${fach('hilfreich', 'hilfreiche Steine')} es nach dem Abwurf noch gibt. Ein Punkt heißt: Damit gehst du einen Schritt zurück.</p>` : '<p>Du bist dran. Stein antippen.</p>';
       const x = l.find(a => a.stein === gewaehlt), schlechter = x.schritte > l[0].schritte;
-      return `<p>${daten.zaehler ? `Ohne ${hanzi(gewaehlt)}: ${weit(x.schritte, true)}${schlechter ? ', <em>ein Schritt zurück</em>' : ''}. ${mehrzahl(x.summe, 'Stein hilft', 'Steine helfen')}, ${prozent(x.p1)} im nächsten Zug, ${prozent(x.p3)} in drei.` : `Ohne ${hanzi(gewaehlt)}?`}${daten.gefahr ? ` Gefahr etwa ${prozent(gef.get(gewaehlt))}.` : ''}</p>${daten.zaehler ? helfer(x.steine) : ''}`;
+      return `<p>${daten.zaehler ? `Ohne ${hanzi(gewaehlt)}: ${weit(x.schritte, true)}${schlechter ? ', <em>ein Schritt zurück</em>' : ''}. ${x.summe ? `${mehrzahl(x.summe, 'Stein hilft', 'Steine helfen')}, ${prozent(x.p1)} im nächsten Zug, ${prozent(x.p3)} in drei.` : totOhne(gewaehlt)}` : `Ohne ${hanzi(gewaehlt)}?`}${daten.gefahr ? ` Gefahr etwa ${prozent(gef.get(gewaehlt))}.` : ''}</p>${daten.zaehler ? helfer(x.steine) : ''}`;
     }
     if (!daten.zaehler) return '';
     const h = hilfreich(s.hand, offen, partie.ungesehen(0)), n = schritte(s.hand, offen);
-    if (n < 0 || !h.summe) return `<p>${weit(n)}</p>`;
+    if (n < 0) return `<p>${weit(n)}</p>`;
+    if (!h.summe) return `<p>${tot(h)}</p>`;
     return `<p>${weit(n, true)}. ${mehrzahl(h.summe, 'Stein hilft', 'Steine helfen')}, ${prozent(chance(h.summe, unsichtbar()))} je Zug.</p>${helfer(h.steine)}`;
   }
 
@@ -104,18 +109,19 @@ async function spiele(app, lehre = null) {
     const s = spieler[0], offen = s.offen.length;
     if (anfrage?.art === 'zug') {
       if (anfrage.kannHu) return `<p><b>Fertig!</b> Mit ${hanzi(s.gezogen)} hast du fünf Sätze und ein Paar. Drück auf 胡.</p>`;
-      const x = l[0], erster = !s.geworfen.length, danach = x.schritte ? `Danach ${x.schritte === 1 ? 'fehlt dir noch ein Schritt' : `fehlen dir noch ${x.schritte} Schritte`}, bis du ${fach('warten', 'wartest')}.` : `Danach ${fach('warten', 'wartest')} du auf ${x.steine.map(t => hanzi(t.stein)).join(', ')}.`;
+      const x = l[0], erster = !s.geworfen.length, danach = x.schritte ? `Danach ${x.schritte === 1 ? 'fehlt dir noch ein Schritt' : `fehlen dir noch ${x.schritte} Schritte`}, bis du ${fach('warten', 'wartest')}.` : x.summe ? `Danach ${fach('warten', 'wartest')} du auf ${x.steine.map(t => hanzi(t.stein)).join(', ')}.` : totOhne(x.stein);
       return `${erster && s.blumen.length ? `<p>Deine ${s.blumen.length === 1 ? `${fach('blume', 'Blume')} liegt` : `${fach('blume', 'Blumen')} liegen`} schon beiseite, dafür hast du Ersatz bekommen.</p>` : ''}
         <p>${s.gezogen !== null ? `Du hast ${hanzi(s.gezogen)} gezogen. ` : 'Du hast gerufen, jetzt musst du etwas abwerfen. '}Ich würde <b>${hanzi(x.stein)}</b> abwerfen.</p><p>${abwurfgrund(s.hand, offen, x.stein)} ${danach}</p>${x.schritte < 3 ? helfer(x.steine) : ''}
         ${anfrage.kongs.length ? `<p class="leise">Mit ${fach('gang', '槓')} legst du vier gleiche als einen Satz hin und ziehst nach. Das kannst du hier auch lassen.</p>` : ''}`;
     }
     if (anfrage) {
-      const c = Int8Array.from(s.hand), t = rufrat(c, offen, anfrage.stein, anfrage.von), was = { hu: '胡', drilling: '碰', folge: '吃' }[t.tu];
+      const c = Int8Array.from(s.hand), t = rufrat(c, offen, anfrage.stein, anfrage.von, partie.ungesehen(0)), was = { hu: '胡', drilling: '碰', folge: '吃' }[t.tu];
       return `<p>${was ? `Ich würde <b>${was}</b> rufen.` : 'Ich würde <b>nicht rufen</b>.'} ${rufgrund(c, anfrage.stein, anfrage.von, t)}</p>`;
     }
     if (!s.geworfen.length) return '<p>Die anderen sind dran.</p>';
     const h = hilfreich(s.hand, offen, partie.ungesehen(0));
-    return h.schritte === 0 ? `<p><b>Du ${fach('warten', 'wartest')}</b> auf ${h.steine.map(t => hanzi(t.stein)).join(', ') || 'einen Stein, den es nicht mehr gibt'}. Kommt so einer, hast du gewonnen.</p>${helfer(h.steine)}` : `<p>Noch ${mehrzahl(h.schritte, 'Schritt', 'Schritte')}, bis du ${fach('warten', 'wartest')}.${h.schritte < 3 ? ` Diese Steine bringen dich näher:</p>${helfer(h.steine)}` : '</p>'}`;
+    if (!h.summe) return `<p>${tot(h)}</p>`;
+    return h.schritte === 0 ? `<p><b>Du ${fach('warten', 'wartest')}</b> auf ${h.steine.filter(t => t.n).map(t => hanzi(t.stein)).join(', ')}. Kommt so einer, hast du gewonnen.</p>${helfer(h.steine)}` : `<p>Noch ${mehrzahl(h.schritte, 'Schritt', 'Schritte')}, bis du ${fach('warten', 'wartest')}.${h.schritte < 3 ? ` Diese Steine bringen dich näher:</p>${helfer(h.steine)}` : '</p>'}`;
   }
 
   function knoepfe() {

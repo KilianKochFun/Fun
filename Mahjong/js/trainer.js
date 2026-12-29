@@ -5,7 +5,7 @@ import { erklaerung, holeLage, kandidaten, pruefe, rechne, urteil } from './erkl
 import { daten, kopf, mehrzahl, prozent, regeln, sichere, stein, steine, tischwahl, wahl as wahlknoepfe, zaehleMit } from './app.js';
 
 const blockzeile = (c, offen = 0) => `<div class="bloecke">${bloecke(c, offen).map(b => `<span class="block ${b.art}">${steine(b.steine)}</span>`).join('')}</div>`;
-export const helfer = l => `<span class="helfer">${l.map(x => `<span>${stein(x.stein)}<sub>${x.n}</sub></span>`).join('')}</span>`;
+export const helfer = l => `<span class="helfer">${l.filter(x => x.n).map(x => `<span>${stein(x.stein)}<sub>${x.n}</sub></span>`).join('')}</span>`;
 
 // ---------- Abwerfen ----------
 // Echte Lagen aus simulierten Runden. Während du überlegst, wird die Lage im Hintergrund schon durchgespielt.

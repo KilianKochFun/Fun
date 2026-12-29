@@ -32,7 +32,7 @@ export const LEKTIONEN = [
     <div class="lehrzeile eng">${zh('吃', 'ㄔ')}<span><b>Folge.</b> Nur beim Abwurf von <b>links</b>, also vom Spieler direkt vor dir.</span></div>
     <div class="lehrzeile eng">${zh('碰', 'ㄆㄥˋ')}<span><b>Drilling.</b> Du hast schon zwei davon. Geht bei jedem.</span></div>
     <div class="lehrzeile eng">${zh('胡', 'ㄏㄨˊ')}<span><b>Gewonnen.</b> Es war genau der Stein, auf den du wartest. Geht bei jedem.</span></div>
-    <p>Der Satz liegt danach offen, und du wirfst einen Stein ab. Faustregel: Ruf nur, wenn du danach näher dran bist.</p>` },
+    <p>Der Satz liegt danach offen, und du wirfst einen Stein ab. Ruf, wenn du danach näher dran bist, oder wenn dir danach deutlich mehr Steine helfen. Sonst lass es: Offene Sätze sehen alle.</p>` },
   { titel: 'Deine erste Runde', kurz: 'Langsam und mit Erklärung', bild: '東 發', text: () => `<p>Jetzt eine ganze Runde gegen drei Anfänger. Bei jedem Zug steht dabei, was ich tun würde und warum. Du darfst auch anders spielen.</p>
     <p>So liest du den Tisch:</p><ul><li>Unten bist du. Nach dir kommt der Spieler rechts, dann gegenüber, dann links.</li><li>In der Mitte liegt, was abgeworfen wurde, bei jedem auf seiner Seite.</li><li>Die grünen Reihen sind die ${fach('mauer', 'Mauer')}, von dort wird gezogen.</li><li>Offene Sätze und ${fach('blume', 'Blumen')} liegen vor den Spielern.</li></ul>
     <p>Nicht jede Runde hat einen Sieger. Es kommt nur darauf an, den Ablauf einmal zu sehen.</p>` },
@@ -106,8 +106,10 @@ function lektion(app, n) {
       return `${a.gut ? '' : `<p>${rolle(c, a.offen, x)} ${ich.schritte > best.schritte ? `Ohne ihn bist du einen ${fach('schritte', 'Schritt')} weiter weg.` : `Ohne ihn helfen dir nur ${ich.summe} statt ${best.summe} Steine.`}</p>`}
         <p>${a.gut ? '' : 'Besser: '}${abwurfgrund(c, a.offen, nimm.stein)}${auch.length ? ` Genauso gut: ${auch.map(hanzi).join(', ')}.` : ''}</p>
         <p>${fach('hilfreich', 'Hilfreiche Steine')} danach: <b>${nimm.summe}</b>${nimm.steine.length > 8 ? `, verteilt auf ${nimm.steine.length} Sorten` : ''}</p>${nimm.steine.length > 8 ? '' : helfer(nimm.steine)}`; },
-    ruf: a => `<p>${a.grund}</p>${a.richtig[0] === 'weiter' ? '' : blockreihe(rufbild(a))}`,
+    ruf: a => `<p>${a.grund}</p>${a.rat.wahl ? rufvergleich(a.rat) : ''}${a.richtig[0] === 'weiter' ? '' : blockreihe(rufbild(a))}`,
   };
+  // Beide Möglichkeiten nebeneinander: Schritte und welche Steine helfen, die kleine Zahl sagt wie viele es davon noch gibt
+  const rufvergleich = r => `<ul class="gegen">${[['Nicht rufen', r.ohne], [`${r.wahl.tu === 'folge' ? '吃' : '碰'}, dann ${hanzi(r.wahl.stein)} abwerfen`, r.wahl]].map(([t, x]) => `<li><b>${t}</b><span>${x.schritte ? `noch ${x.schritte} ${fach('schritte', x.schritte === 1 ? 'Schritt' : 'Schritte')}` : `du ${fach('warten', 'wartest')}`}, <b>${x.summe}</b> ${fach('hilfreich', x.summe === 1 ? 'Stein hilft' : 'Steine helfen')}</span>${helfer(x.steine)}</li>`).join('')}</ul>`;
   // Die Hand nach dem Ruf, in Blöcken
   function rufbild(a) {
     const c = zaehle(a.hand); if (a.richtig[0] === 'hu') { c[a.stein]++; return bloecke(c, a.offen); }
