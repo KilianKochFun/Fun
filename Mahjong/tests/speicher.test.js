@@ -19,6 +19,9 @@ test('Zwei Geräte: Partien, Bewertungen, Zähler, Lektionen und Spielstand komm
   const z = Date.now(); a.tu(s => s.aendere(l => { l[0].urteile[0] = { art: 'gut', d: 0 }; l[0].geaendert = z + 1; })); b.tu(s => s.aendere(l => { l[0].urteile[1] = { art: 'schlecht', d: 20 }; l[0].geaendert = z + 2; }));
   for (const g of [a, b, a, b]) abgleich(g, server);
   for (const g of [a, b]) g.tu(s => assert.deepEqual(Object.keys(s.hole('m1').urteile), ['0', '1']));
+  // Nach neuerer Regel bewertet: gilt auf beiden, auch gegen ein älteres Urteil, das schon da ist
+  b.tu(s => s.aendere(l => { l[0].urteile[0] = { art: 'schlecht', d: 9, regel: 3 }; l[0].geaendert = Date.now() + 5; })); for (const g of [b, a, b]) abgleich(g, server);
+  for (const g of [a, b]) g.tu(s => assert.equal(s.hole('m1').urteile[0].d, 9));
   // Danach ist Ruhe: nichts mehr zu holen, nichts mehr zu schicken
   for (const g of [a, b]) assert.deepEqual(abgleich(g, server), { neu: false, hoch: [] });
   // Der neuere Spielstand gewinnt

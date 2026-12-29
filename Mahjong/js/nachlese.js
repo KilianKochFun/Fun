@@ -86,8 +86,14 @@ async function runde(app, id) {
     const l = [...x.werte].sort((a, b) => schnitt(b) - schnitt(a)), w = new Map(l.map(y => [y.id, danach(m, y.id)])), best = [...w.values()].filter(y => y.schritte >= 0).reduce((a, b) => (b.schritte < a.schritte ? b : a), { schritte: 99 });
     const p = (y, f) => { const q = y[f] / anzahl(y); return q > 0 && q < .005 ? 'unter 1 %' : `${Math.round(100 * q)} %`; };
     return `<table class="probe"><thead><tr><th></th><th>danach</th><th>gewinnt</th><th>zahlt</th><th>Punkte</th></tr></thead><tbody>${l.map(y => `<tr class="${y.id === m.id ? 'deine' : ''}"><td>${nenne(y.id)}${y.id === m.id ? ' <small>du</small>' : ''}</td><td>${w.get(y.id).schritte < 0 ? 'gewonnen' : wert(w.get(y.id), best)}</td><td>${p(y, 'sieg')}</td><td>${p(y, 'zahlt')}</td><td><b>${plus(schnitt(y))}</b></td></tr>`).join('')}</tbody></table>
-      <p class="leise">Danach: links die ${fach('schritte', 'Schritte')} bis zum Warten, rechts die ${fach('hilfreich', 'hilfreichen Steine')}. Punkte: so viel gewinnst oder verlierst du im Schnitt, ${anzahl(l[0])}-mal zu Ende gespielt.</p>
+      <p class="leise">Danach: links die ${fach('schritte', 'Schritte')} bis zum Warten, rechts die ${fach('hilfreich', 'hilfreichen Steine')}. Punkte: so viel gewinnst oder verlierst du im Schnitt.</p>
       ${l.length > 1 && typeof m.id !== 'number' ? punkterechnung([l[0], l.find(y => y.id === m.id && y !== l[0]) || l[1]], nenne, r.regeln) : ''}`;
+  }
+  // Woher das Urteil kommt: simuliert, von wem gespielt, wie genau
+  function herkunft(m, x) {
+    if (!x?.werte.length) return '';
+    const ich = x.werte.find(y => y.id === m.id), best = x.werte.find(y => y.id === x.best), f = best !== ich && 2 * abstand(best, ich).fehler;
+    return `<p class="leise">Simuliert: ${anzahl(ich)}-mal zu Ende gespielt, die verdeckten Steine jedes Mal neu verteilt. Für dich spielt ab hier das Programm ${zh(CHARAKTERE.lao.name)} weiter.${f ? ` Der Abstand ist auf etwa ±\u00a0${Math.round(f)} Punkte genau.` : ''}</p>`;
   }
   function begruendung(m, x) {
     if (m.antwort.art === 'hu') return `<p>${m.art === 'zug' ? 'Selbst gezogen, alle drei anderen zahlen.' : 'Mit diesem Stein sind fünf Sätze und ein Paar komplett.'}</p>`;
@@ -106,7 +112,7 @@ async function runde(app, id) {
       <div class="nachlese"><div class="leiste">${leisteninhalt()}</div><div class="lage">${zuletzt(m)}${brett(u(m).p, { dran: 0, warnung: true })}
         ${zug ? '' : `<div class="angebot"><span>${CHARAKTERE[r.spieler[m.anfrage.von].typ].name} ${m.anfrage.raub ? 'macht einen Vierling' : 'wirft ab'}</span>${stein(m.anfrage.stein)}</div>`}
         <div class="hand">${liste(c).map(k => eins(k)).join('')}${neu !== null ? eins(neu, 'neu') : ''}</div></div>
-      <div class="bewertung"><p class="deinzug">Du: <b>${zug && m.antwort.art === 'abwurf' ? `${zh(hanzi(m.antwort.stein))} abgeworfen` : m.antwort.art === 'weiter' ? 'nicht gerufen' : `${zh(RUF[m.antwort.art])} gerufen`}</b></p><p class="urteil ${x?.art || ''}" role="status">${satz}</p>${begruendung(m, x)}
+      <div class="bewertung"><p class="deinzug">Du: <b>${zug && m.antwort.art === 'abwurf' ? `${zh(hanzi(m.antwort.stein))} abgeworfen` : m.antwort.art === 'weiter' ? 'nicht gerufen' : `${zh(RUF[m.antwort.art])} gerufen`}</b></p><p class="urteil ${x?.art || ''}" role="status">${satz}</p>${herkunft(m, x)}${begruendung(m, x)}
         <div class="hilfen">${tischwahl()}</div></div></div>
       <nav class="blaettern"><button type="button" data-zug="${i - 1}" ${i ? '' : 'disabled'} aria-label="Voriger Zug">←</button><span>Zug ${i + 1} von ${momente.length}</span>${i < momente.length - 1 ? `<button type="button" class="haupt" data-zug="${i + 1}" aria-label="Nächster Zug">→</button>` : '<a class="knopf" href="#/spiel">Weiter spielen</a>'}</nav>`;
   }

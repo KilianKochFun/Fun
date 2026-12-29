@@ -35,8 +35,10 @@ export function aendere(f) { const l = alle(); f(l); const ok = legeAb(PARTIEN +
 export const hole = id => alle().find(r => r.id === id) || null;
 
 // ---------- Zusammenführen ----------
-export const vereint = (a, b) => ({ ...b, ...a, urteile: { ...b.urteile, ...a.urteile }, geaendert: Math.max(a.geaendert || a.zeit, b.geaendert || b.zeit) });
-const mehrUrteile = (a, b) => Object.keys(a.urteile || {}).some(k => !b.urteile?.[k]);
+// Haben beide einen Zug bewertet, gilt die neuere Regel (regel, siehe partien.js).
+const urteileVereint = (a = {}, b = {}) => { const u = { ...b, ...a }; for (const k in a) if (b[k] && (b[k].regel || 0) > (a[k].regel || 0)) u[k] = b[k]; return u; };
+export const vereint = (a, b) => ({ ...b, ...a, urteile: urteileVereint(a.urteile, b.urteile), geaendert: Math.max(a.geaendert || a.zeit, b.geaendert || b.zeit) });
+const mehrUrteile = (a, b) => Object.entries(a.urteile || {}).some(([k, x]) => !b.urteile?.[k] || (x.regel || 0) > (b.urteile[k].regel || 0));
 
 // Konto wechseln (null = ohne). Beim Anmelden zieht alles mit um, was ohne Konto entstanden ist.
 export function wechsle(nutzer) {
@@ -66,6 +68,7 @@ export function stuecke() {
   return s;
 }
 // Zeilen vom Server übernehmen: [{ schluessel, wert, zeit }]. Gibt zurück, ob sich hier etwas geändert hat.
+// Zusammengeführtes bekommt immer eine neue Zeit, sonst holt es das andere Gerät nicht.
 export function nimm(zeilen) {
   let neu = false; const partien = new Map(), jetzt = Date.now(), gemerkt = {};
   for (const { schluessel: k, wert: w, zeit } of zeilen) {
@@ -74,13 +77,13 @@ export function nimm(zeilen) {
     else if (k.startsWith('stat:')) { if (k !== `stat:${daten.geraet}`) { (daten.andere ||= {})[k.slice(5)] = w; neu = true; } }
     else if (k === 'einstieg') {
       const mehr = Object.keys(w).some(x => !daten.einstieg?.[x]), fehlt = Object.keys(daten.einstieg || {}).some(x => !w[x]);
-      daten.einstieg = { ...w, ...daten.einstieg }; daten.zeiten.einstieg = fehlt ? jetzt : zeit; neu ||= mehr;
+      daten.einstieg = { ...w, ...daten.einstieg }; daten.zeiten.einstieg = fehlt ? Math.max(jetzt, zeit + 1) : zeit; neu ||= mehr;
     } else if ((k === 'spiel' || k === 'regeln') && zeit > (daten.zeiten[k] || 0)) { if (k === 'spiel') Object.assign(daten, { stand: w.stand, gegner: w.gegner }); else daten.regeln = w; daten.zeiten[k] = zeit; neu = true; }
   }
   vorher = abbild(daten); schreib(NAME + zusatz, daten);
   if (partien.size) {
     const l = new Map(alle().map(r => [r.id, r]));
-    for (const [id, r] of partien) { const hier = l.get(id); if (!hier || mehrUrteile(r, hier)) neu = true; l.set(id, !hier ? r : { ...vereint(hier, r), geaendert: mehrUrteile(hier, r) ? jetzt : r.geaendert }); }
+    for (const [id, r] of partien) { const hier = l.get(id); if (!hier || mehrUrteile(r, hier)) neu = true; l.set(id, !hier ? r : { ...vereint(hier, r), geaendert: mehrUrteile(hier, r) ? Math.max(jetzt, r.geaendert + 1) : r.geaendert }); }
     legeAb(PARTIEN + zusatz, [...l.values()]);
   }
   merkeGesehen(gemerkt);
