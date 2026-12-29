@@ -1,20 +1,11 @@
 // Gespielte Runden: aufzeichnen, exakt nachspielen, jeden eigenen Zug bewerten. Ohne Oberfläche.
-// Gespeichert werden nur Mauer und Antworten aller vier Plätze, alles andere ergibt sich beim Nachspielen.
+// Gespeichert (js/speicher.js) werden nur Mauer und Antworten aller vier Plätze, alles andere ergibt sich beim Nachspielen.
 import { Partie, ausLage, lage as alsLage } from './spiel.js';
 import { abstand, bewertung, idVon, kandidaten, probe, verdichte } from './probe.js';
 import { abwuerfe } from './hand.js';
 
-const SCHLUESSEL = 'mahjong-partien', HOECHSTENS = 60;
 export const packe = a => (a.art === 'abwurf' ? a.stein : a.art === 'weiter' ? -1 : a);
 const entpacke = x => (typeof x !== 'number' ? x : x < 0 ? { art: 'weiter' } : { art: 'abwurf', stein: x });
-
-// ---------- Speicher: immer frisch lesen, damit zwei offene Fenster sich nicht überschreiben ----------
-export function alle() { try { return JSON.parse(localStorage.getItem(SCHLUESSEL)) || []; } catch { return []; } }
-export function aendere(f) {
-  let l = alle(); l = f(l) || l; l = l.slice(-HOECHSTENS);
-  for (;;) try { localStorage.setItem(SCHLUESSEL, JSON.stringify(l)); return true; } catch { if (l.length < 2) return false; l = l.slice(Math.ceil(l.length / 4)); }   // voll: die ältesten weg
-}
-export const hole = id => alle().find(r => r.id === id) || null;
 
 // ---------- Nachspielen ----------
 // Jeder Moment ist eine Entscheidung von Platz 0: Lage davor, was zur Wahl stand, was er getan hat, was seit dem letzten Mal passiert ist.

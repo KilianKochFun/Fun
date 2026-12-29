@@ -8,7 +8,8 @@ import { CHARAKTERE, entscheide } from './gegner.js';
 import { daten, fach, kopf, mehrzahl, prozent, regeln, sichere, stein, steine, tischwahl, wahl, weit, wert, wertmarke, zaehleMit } from './app.js';
 import { helfer } from './trainer.js';
 import { abwurfgrund, rufgrund, rufrat, VON } from './aufgaben.js';
-import { aendere, packe } from './partien.js';
+import { packe } from './partien.js';
+import { aendere } from './speicher.js';
 
 const PAUSE = { ruhig: 1300, mittel: 650, schnell: 220 };
 const RUF = { folge: '吃', drilling: '碰', kong: '槓', ankong: '暗槓', hu: '胡' };

@@ -6,15 +6,10 @@ import { zeigeDenken, zeigeFormen, zeigeRegeln } from './seiten.js';
 import { geschafft, LEKTIONEN, naechsteLektion, zeigeEinstieg } from './einstieg.js';
 import { WOERTER } from './woerter.js';
 import { zeigePartien } from './nachlese.js';
-import { alle } from './partien.js';
+import { alle, daten, sichere, statistik } from './speicher.js';
+import { abmelden, anmelden, konto, start as starteKonto } from './konto.js';
+export { daten, sichere };
 
-// ---------- Speicher (nur in diesem Browser) ----------
-const SCHLUESSEL = 'mahjong';
-let gespeichert = {};
-try { gespeichert = JSON.parse(localStorage.getItem(SCHLUESSEL)) || {}; } catch {}
-export const daten = { ziffern: true, zaehler: true, gefahr: false, tempo: 'mittel', tisch: 'ordentlich', gegner: ['xin', 'kuai', 'wen'], regeln: {}, stat: {}, stand: null, ...gespeichert };
-export function sichere() { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(daten)); } catch {} }
-addEventListener('storage', e => { if (e.key === SCHLUESSEL && e.newValue) Object.assign(daten, JSON.parse(e.newValue)); });   // zweites Fenster offen: Stand übernehmen
 export const regeln = () => ({ ...STANDARD, ...daten.regeln });
 export function zaehleMit(was, gut) { const s = daten.stat[was] ||= { n: 0, gut: 0 }; s.n++; if (gut) s.gut++; sichere(); }
 
@@ -42,13 +37,13 @@ export const tischwahl = () => wahl('tisch', [['ordentlich', 'Geordnet'], ['wild
 
 // ---------- Startseite ----------
 function start(app) {
-  const s = w => { const x = daten.stat[w]; return x?.n ? `<em>${Math.round(100 * x.gut / x.n)} % von ${x.n}</em>` : ''; };
-  const sp = daten.stat.spiel, partien = alle().length;
+  const s = w => { const x = statistik(w); return x.n ? `<em>${Math.round(100 * x.gut / x.n)} % von ${x.n}</em>` : ''; };
+  const k = konto(), sp = statistik('spiel'), partien = alle().length;
   const karte = ([ziel, titel, text, l, stat, farbe]) => `<li style="--farbe:${farbe}"><a href="#/${ziel}"><span><b>${titel}</b>${text}${stat}</span><span class="faecher" aria-hidden="true">${steine(l)}</span></a></li>`;
   const n = geschafft(), dran = naechsteLektion();
   const einstieg = ['einstieg', 'Einstieg', dran ? (n ? `Weiter mit: ${LEKTIONEN[dran - 1].titel}` : 'Fang hier an, ganz ohne Vorwissen') : 'Alle Lektionen geschafft', [18, 13, 31], `<em>${n} von ${LEKTIONEN.length} Lektionen</em>`, '#86dcb4'];
   const ueben = [
-    ['spiel', 'Spielen', 'Gegen drei Gegner', [31, 32, 33], sp?.n ? `<em>${sp.gut} von ${mehrzahl(sp.n, 'Runde', 'Runden')} gewonnen</em>` : '', '#b7a2ff'],
+    ['spiel', 'Spielen', 'Gegen drei Gegner', [31, 32, 33], sp.n ? `<em>${sp.gut} von ${mehrzahl(sp.n, 'Runde', 'Runden')} gewonnen</em>` : '', '#b7a2ff'],
     ['partien', 'Meine Partien', 'Nachspielen mit Bewertung', [29, 5, 22], partien ? `<em>${mehrzahl(partien, 'Runde', 'Runden')} gespeichert</em>` : '', '#9fdcf2'],
     ['warten', 'Warten', 'Welcher Stein fehlt noch?', [12, 13, 14], s('warten'), '#ffd15c'],
     ['abwurf', 'Abwerfen', 'Echte Lagen, mit Gefahr und Rechnung', [3, 4, 27], s('abwurf'), '#ff9d85'],
@@ -57,9 +52,24 @@ function start(app) {
     ['formen', 'Stellungen', 'Bekannte Formen beim Warten', [20, 20, 23], '', '#93c5ff'],
     ['denken', 'Denken', 'Muster, Tabellen, Faustregeln', [6, 9, 30], '', '#f2a7d6'],
   ];
-  app.innerHTML = `<header class="kopf"><a class="zurueck" href="../" aria-label="Zu Kilians Seiten">←</a><h1>Mahjong <span lang="zh-Hant">麻將</span></h1></header>
+  app.innerHTML = `<header class="kopf"><a class="zurueck" href="../" aria-label="Zu Kilians Seiten">←</a><h1>Mahjong <span lang="zh-Hant">麻將</span></h1><a class="knopf klein" href="#/konto">${k ? 'Konto' : 'Anmelden'}</a></header>
   <ul class="karten">${karte(einstieg)}</ul><h2>Üben und spielen</h2><ul class="karten">${ueben.map(karte).join('')}</ul><h2>Nachschlagen</h2><ul class="karten">${lesen.map(karte).join('')}</ul>
-  <p class="leise">Taiwan-Version mit 16 Steinen und Blumen. Dein Stand bleibt in diesem Browser.</p>`;
+  <p class="leise">Taiwan-Version mit 16 Steinen und Blumen. <span class="fuss">${{ gleich: 'Dein Stand ist im Konto gespeichert.', fehler: 'Dein Stand kommt ins Konto, sobald wieder Verbindung da ist.', läuft: 'Dein Stand wird abgeglichen …' }[k?.zustand] || 'Dein Stand bleibt nur in diesem Browser.'}</span></p>`;
+}
+
+// ---------- Konto ----------
+const sicher = t => String(t ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+function zeigeKonto(app, _, fehler = '', mail = '') {
+  const k = konto();
+  app.innerHTML = `${kopf(k ? 'Konto' : 'Anmelden')}${k ? `<div class="kasten"><p>Angemeldet als <b>${sicher(k.email)}</b>. Partien, Lektionen, Spielstand und Hausregeln sind auf allen Geräten gleich, auf denen du angemeldet bist.</p><button type="button" data-tu="ab">Abmelden</button></div><p class="leise">Abmelden gilt in diesem Browser auch für die Mandarin- und die Mathe-Seite.</p>`
+    : `<form class="kasten formular"><p>Mit deinem Konto der Mandarin-Seite. Was du in diesem Browser schon gespielt hast, kommt mit ins Konto.</p>
+      <label>E-Mail<input type="email" name="mail" autocomplete="username" required value="${sicher(mail)}"></label><label>Passwort<input type="password" name="passwort" autocomplete="current-password" required></label>
+      ${fehler ? `<p class="minus" role="alert">${sicher(fehler)}</p>` : ''}<button class="haupt">Anmelden</button></form><p class="leise">Neue Konten kann man hier nicht anlegen. Alles auf der Seite geht auch ohne.</p>`}`;
+  app.onclick = async e => { const b = e.target.closest('[data-tu="ab"]'); if (!b) return; b.disabled = true; await abmelden(); location.hash = '#/'; };
+  app.onsubmit = async e => {
+    e.preventDefault(); const d = new FormData(e.target), b = e.target.querySelector('button'); b.disabled = true; b.textContent = 'Melde an …';
+    try { await anmelden(d.get('mail').trim(), d.get('passwort')); location.hash = '#/'; } catch (f) { zeigeKonto(app, _, f.message, d.get('mail')); }
+  };
 }
 
 // ---------- Fachwörter ----------
@@ -73,7 +83,7 @@ function zeigeWort(id) {
 const wortAn = e => { const f = e.target.closest?.('[data-fach]'); if (!f || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); e.stopPropagation(); zeigeWort(f.dataset.fach); };
 addEventListener('click', wortAn, true); addEventListener('keydown', wortAn, true);
 
-const SEITEN = { einstieg: zeigeEinstieg, spiel: zeigeTisch, partien: zeigePartien, abwurf: zeigeAbwurf, warten: zeigeWarten, denken: zeigeDenken, formen: zeigeFormen, regeln: zeigeRegeln };
+const SEITEN = { einstieg: zeigeEinstieg, spiel: zeigeTisch, partien: zeigePartien, abwurf: zeigeAbwurf, warten: zeigeWarten, denken: zeigeDenken, formen: zeigeFormen, regeln: zeigeRegeln, konto: zeigeKonto };
 function weiche() {
   const alt = document.getElementById('app'), app = alt.cloneNode(false);   // neues Element: alte Ereignisse sind weg
   alt.replaceWith(app);
@@ -84,4 +94,6 @@ function weiche() {
 }
 for (let i = 0; i < 33; i++) new Image().src = `steine/${bild(i)}.svg`;   // vorladen, sonst blitzen leere Steine auf
 addEventListener('hashchange', weiche);
+// Nach dem Abgleich nur Seiten neu zeichnen, auf denen man nichts mittendrin verliert
+starteKonto(neu => { const h = location.hash.replace(/^#\/?/, ''); if (!h || (neu && h === 'partien')) { const y = scrollY; weiche(); scrollTo(0, y); } });
 weiche();

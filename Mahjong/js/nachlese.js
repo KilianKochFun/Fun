@@ -7,7 +7,9 @@ import { CHARAKTERE } from './gegner.js';
 import { abstand, anzahl, gleichauf, schnitt } from './probe.js';
 import { erklaerung, pruefe, urteilstext } from './erklaere.js';
 import { rufgrund, rufrat } from './aufgaben.js';
-import { aendere, alle, bilanz, hole, nachspielen } from './partien.js';
+import { bilanz, nachspielen } from './partien.js';
+import { aendere, alle, hole, istPartien } from './speicher.js';
+import { konto } from './konto.js';
 import { daten, fach, kopf, sichere, stein, tischwahl, wert, wertmarke } from './app.js';
 
 const RUF = { folge: '吃', drilling: '碰', kong: '槓', ankong: '槓', hu: '胡' };
@@ -23,10 +25,10 @@ function uebersicht(app) {
   const male = () => {
     const l = alle().reverse();
     app.innerHTML = `${kopf('Meine Partien')}<p>Jede zu Ende gespielte Runde wird hier gespeichert. Tipp eine an, dann siehst du sie Zug für Zug mit Bewertung.</p>
-      ${l.length ? `<ol class="runden">${l.map(r => { const b = bilanz(r), p = r.ergebnis.zahlungen[0]; return `<li><a href="#/partien/${r.id}"><span><b>${ausgang(r)}</b><small>${zeit(r.zeit)}, gegen ${r.spieler.slice(1).map(s => zh(CHARAKTERE[s.typ].name)).join(' ')}</small><small>${b.n ? `${satzbilanz(b)}${b.n < r.zuege ? `, ${r.zuege - b.n} noch offen` : ''}` : 'noch nicht bewertet'}</small></span><strong class="${p < 0 ? 'minus' : p ? 'plus' : ''}">${plus(p)}</strong></a></li>`; }).join('')}</ol><p class="leise">Die letzten 60 Runden bleiben in diesem Browser. Am Handy und am Laptop sind das getrennte Listen.</p>`
+      ${l.length ? `<ol class="runden">${l.map(r => { const b = bilanz(r), p = r.ergebnis.zahlungen[0]; return `<li><a href="#/partien/${r.id}"><span><b>${ausgang(r)}</b><small>${zeit(r.zeit)}, gegen ${r.spieler.slice(1).map(s => zh(CHARAKTERE[s.typ].name)).join(' ')}</small><small>${b.n ? `${satzbilanz(b)}${b.n < r.zuege ? `, ${r.zuege - b.n} noch offen` : ''}` : 'noch nicht bewertet'}</small></span><strong class="${p < 0 ? 'minus' : p ? 'plus' : ''}">${plus(p)}</strong></a></li>`; }).join('')}</ol><p class="leise">${konto() ? 'Die letzten 60 Runden, gleich auf allen Geräten, auf denen du angemeldet bist.' : 'Die letzten 60 Runden, nur in diesem Browser. <a href="#/konto">Melde dich an</a>, dann sind sie auf Handy und Laptop gleich.'}</p>`
         : '<p class="frage">Noch keine Runde gespeichert.</p><a class="knopf" href="#/spiel">Eine Runde spielen</a>'}`;
   };
-  const neu = e => { if (e.key === 'mahjong-partien') male(); }; addEventListener('storage', neu); addEventListener('hashchange', () => removeEventListener('storage', neu), { once: true });   // in einem anderen Fenster fertig gespielt
+  const neu = e => { if (istPartien(e.key)) male(); }; addEventListener('storage', neu); addEventListener('hashchange', () => removeEventListener('storage', neu), { once: true });   // in einem anderen Fenster fertig gespielt
   male();
 }
 
@@ -47,7 +49,7 @@ async function runde(app, id) {
     w.onmessage = ({ data: e }) => {
       if (!app.isConnected) return;
       if (!e.fertig) { stand[m.nr] = e; if (m === momente[i]) { const x = app.querySelector('.laeuft'); if (x) x.textContent = `${e.n} von ${e.von}`; } return; }
-      const { fertig, ...x } = e; urteile[m.nr] = x; laeuft.delete(m.nr); aendere(l => { const y = l.find(z => z.id === id); if (y) (y.urteile ||= {})[m.nr] = x; });
+      const { fertig, ...x } = e; urteile[m.nr] = x; laeuft.delete(m.nr); aendere(l => { const y = l.find(z => z.id === id); if (y) { (y.urteile ||= {})[m.nr] = x; y.geaendert = Date.now(); } });
       m === momente[i] ? male() : leiste(); gib(w);
     };
   }
